@@ -74,6 +74,28 @@ El contenedor también puede reconstruirse sin reiniciar la API:
 docker compose up --build -d
 ```
 
+## Despliegue automático
+
+GitHub Actions despliega la aplicación al actualizar `develop` o `main`, o
+manualmente desde Actions seleccionando una de esas ramas. Usa respectivamente
+`/opt/proyectos/dev/cul/cul-app-siap-dev` y
+`/opt/proyectos/prod/cul/cul-app-siap-prod` en el VPS.
+
+Configure en el repositorio los secretos `VPS_HOST`, `VPS_USER`,
+`VPS_SSH_KEY` y, si la clave tiene frase de acceso, `VPS_SSH_PASSPHRASE`.
+En cada directorio debe existir el repositorio en su rama correspondiente,
+con acceso a `origin`, Docker Compose y su archivo `.env` configurado. El
+usuario SSH debe tener permisos para actualizar el repositorio y usar Docker.
+El despliegue comprueba la sintaxis JavaScript, exige un árbol sin cambios
+locales en archivos versionados y actualiza la rama solo con fast-forward hasta
+el commit ejecutado. Si la rama no coincide, el historial diverge o el servidor
+está más adelantado, falla sin descartar cambios ni retroceder.
+
+Solo se reconstruye y reinicia `cul-siap-app`; la API y su base de datos no se
+recrean. Configure un `APP_PORT` diferente por entorno si ambos comparten VPS.
+El proxy de nginx apunta a la API del host en el puerto 3000: verifique que sea
+la API del ambiente correcto antes de desplegar.
+
 La aplicación consume `/api`, y nginx redirige esas solicitudes a la API del
 host en `http://host.docker.internal:3000/api`.
 
