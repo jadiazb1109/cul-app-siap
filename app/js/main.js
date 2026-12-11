@@ -9,9 +9,13 @@ import { initRecuperacion, showRecuperacion } from "./recuperacion.js";
 
 function showEnvironment() {
   const config = window.SIAP_CONFIG || {};
+  const environment = config.environment || "No configurado";
+  if (environment.trim().toUpperCase() === "PROD") return;
+
   document.getElementById("environment-info").textContent =
-    "Ambiente: " + (config.environment || "No configurado") +
+    "Ambiente: " + environment +
     " | API configurada: " + (config.apiDisplayUrl || "No configurada");
+  document.querySelector(".environment-banner").classList.remove("hidden");
 }
 
 async function loadTemplate(containerId, path) {
