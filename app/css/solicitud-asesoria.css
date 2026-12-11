@@ -1,0 +1,211 @@
+.login-layout.solicitud-asesoria {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 40px;
+  overflow: visible;
+}
+
+.solicitud-asesoria-bar {
+  position: relative;
+  isolation: isolate;
+  zoom: var(--solicitud-escala, 1);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 24px;
+  border-bottom: 1px solid rgba(224, 227, 232, .9);
+}
+
+.solicitud-asesoria-bar img {
+  width: 180px;
+  height: 60px;
+  object-fit: contain;
+  background: white;
+  border-radius: 4px;
+}
+
+.solicitud-asesoria-panel {
+  position: relative;
+  isolation: isolate;
+  zoom: var(--solicitud-escala, 1);
+  z-index: 1;
+  width: min(840px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid rgba(224, 227, 232, .9);
+  border-radius: 20px;
+  box-shadow: 0 18px 45px rgba(63, 74, 93, .10);
+}
+
+.solicitud-asesoria-panel > .theme-tint { border-radius: inherit; }
+
+.solicitud-asesoria-titulo {
+  position: relative;
+  z-index: 1;
+  zoom: var(--solicitud-escala, 1);
+  margin: 32px 16px 20px;
+  font-size: calc(22px + 4pt);
+  text-align: center;
+}
+
+.solicitud-asesoria-campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.solicitud-asesoria-ancho-completo { grid-column: 1 / -1; }
+.solicitud-asesoria-dos-columnas { grid-column: span 2; }
+.solicitud-asesoria-nueva-fila { grid-column-start: 1; }
+.solicitud-asesoria-acciones { display: grid; justify-items: center; gap: 10px; margin-top: 24px; }
+.solicitud-asesoria .dx-widget,
+.solicitud-asesoria .dx-texteditor-input { font-family: "Montserrat", "Segoe UI", Arial, sans-serif; }
+
+.solicitud-asesoria .solicitud-campo-invalido.dx-texteditor,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido.dx-texteditor {
+  border: 1px solid #d9534f !important;
+}
+.solicitud-asesoria .solicitud-campo-invalido .dx-checkbox-icon,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-checkbox-icon {
+  border: 1px solid #d9534f !important;
+}
+
+.solicitud-accesibilidad {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-50%);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-right: 0;
+  border-radius: 16px 0 0 16px;
+  box-shadow: 0 4px 16px rgba(63, 74, 93, .12);
+  overflow: hidden;
+}
+
+.solicitud-accesibilidad button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.solicitud-accesibilidad button:last-child { border-bottom: 0; }
+.solicitud-accesibilidad button:disabled { opacity: .4; cursor: default; }
+.solicitud-accesibilidad button span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+}
+.solicitud-accesibilidad .dx-icon { font-size: 19px; }
+
+body.solicitud-alto-contraste { background: #000; }
+.solicitud-alto-contraste .solicitud-asesoria { color: #fff; }
+.solicitud-alto-contraste .solicitud-asesoria::before,
+.solicitud-alto-contraste .solicitud-asesoria::after,
+.solicitud-alto-contraste .login-background-tint,
+.solicitud-alto-contraste .login-bg-decor,
+.solicitud-alto-contraste .solicitud-asesoria .theme-tint { display: none; }
+.solicitud-alto-contraste .solicitud-asesoria-bar,
+.solicitud-alto-contraste .solicitud-asesoria-panel,
+.solicitud-alto-contraste .solicitud-accesibilidad {
+  background: #000 !important;
+  border-color: #ff941f;
+  color: #fff !important;
+}
+.solicitud-alto-contraste .solicitud-asesoria-bar { border-bottom-color: #ff941f; }
+.solicitud-alto-contraste .solicitud-accesibilidad button { border-color: #ff941f; }
+.solicitud-alto-contraste .solicitud-asesoria h1,
+.solicitud-alto-contraste .solicitud-asesoria small,
+.solicitud-alto-contraste .solicitud-asesoria .dx-label,
+.solicitud-alto-contraste .solicitud-asesoria .dx-label span,
+.solicitud-alto-contraste .solicitud-asesoria .dx-placeholder,
+.solicitud-alto-contraste .solicitud-asesoria .dx-checkbox-text,
+.solicitud-alto-contraste .estilos-popup .dx-label,
+.solicitud-alto-contraste .estilos-popup .dx-label span,
+.solicitud-alto-contraste .estilos-popup .dx-popup-title { color: #fff !important; }
+.solicitud-alto-contraste .solicitud-asesoria .dx-texteditor,
+.solicitud-alto-contraste .solicitud-asesoria .dx-texteditor-container,
+.solicitud-alto-contraste .solicitud-asesoria .dx-texteditor-input,
+.solicitud-alto-contraste .estilos-popup .dx-texteditor,
+.solicitud-alto-contraste .estilos-popup .dx-texteditor-container,
+.solicitud-alto-contraste .estilos-popup .dx-texteditor-input {
+  background: #000 !important;
+  color: #fff !important;
+  border-color: #ff941f !important;
+}
+.solicitud-alto-contraste .solicitud-asesoria .dx-dropdowneditor-icon,
+.solicitud-alto-contraste .estilos-popup .dx-dropdowneditor-icon { color: #fff; }
+.solicitud-alto-contraste .solicitud-asesoria .dx-checkbox-icon {
+  background: #000 !important;
+  border-color: #ff941f !important;
+}
+.solicitud-alto-contraste .solicitud-asesoria .dx-checkbox-checked .dx-checkbox-icon {
+  background: #20c4dc !important;
+  border-color: #20c4dc !important;
+  color: #000 !important;
+}
+.solicitud-alto-contraste .solicitud-asesoria .dx-button-mode-contained {
+  background: #20c4dc !important;
+  border-color: #20c4dc !important;
+  color: #000 !important;
+}
+.solicitud-alto-contraste .estilos-popup .siap-modal-tint { display: none; }
+.solicitud-alto-contraste .estilos-popup .dx-popup-bottom .dx-button {
+  background: #000 !important;
+  border: 1px solid #ff941f !important;
+  color: #fff !important;
+}
+.solicitud-alto-contraste .estilos-popup .dx-popup-bottom .dx-button:hover {
+  background: #ff941f !important;
+  color: #000 !important;
+}
+.solicitud-alto-contraste .solicitud-asesoria .dx-button.dx-state-disabled {
+  background: #000 !important;
+  border-color: #777 !important;
+  color: #ddd !important;
+  opacity: 1;
+}
+.solicitud-alto-contraste .dx-overlay-content,
+.solicitud-alto-contraste .dx-list,
+.solicitud-alto-contraste .dx-popup-title,
+.solicitud-alto-contraste .dx-popup-content,
+.solicitud-alto-contraste .dx-popup-bottom {
+  background: #000 !important;
+  border-color: #ff941f !important;
+  color: #fff !important;
+}
+.solicitud-alto-contraste .dx-list-item { color: #fff !important; }
+.solicitud-alto-contraste .dx-list-item.dx-state-hover,
+.solicitud-alto-contraste .dx-list-item.dx-list-item-selected {
+  background: #ff941f !important;
+  color: #000 !important;
+}
+
+@media (max-width: 760px) {
+  .solicitud-asesoria-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .solicitud-asesoria-bar { padding: 10px 16px; }
+  .solicitud-asesoria-bar img { width: 140px; }
+  .solicitud-asesoria-panel { padding: 24px 18px; }
+  .solicitud-asesoria-campos { grid-template-columns: 1fr; }
+  .solicitud-asesoria-dos-columnas { grid-column: auto; }
+}

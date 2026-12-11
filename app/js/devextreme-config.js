@@ -315,12 +315,16 @@ export function createGridNotifications() {
     show(message, "success");
   }
 
+  function info(message) {
+    show(message, "info");
+  }
+
   function warning(message) {
     clear();
     DevExpress.ui.dialog.alert($("<div>").text(message).html(), "Aviso");
   }
 
-  return { clear, error, report, success, warning };
+  return { clear, error, report, success, info, warning };
 }
 
 export function addGridAction(container, icon, hint, onClick, disabled = false) {

@@ -6,7 +6,7 @@ export function initCatalogTabs() {
 
   const catalogs = [
     { title: "Tipos de solicitud", path: "/general/tipos-solicitud-activos" },
-    { title: "Períodos", path: "/general/periodos-activos" },
+    { title: "Períodos", path: "/admin/periodos-activos" },
     { title: "Tipos de remisión", path: "/general/tipos-remision-activos" },
     { title: "Poblaciones", path: "/general/poblaciones-activas" },
     { title: "Programas", path: "/general/programas-activos" },

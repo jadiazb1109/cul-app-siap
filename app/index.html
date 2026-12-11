@@ -34,6 +34,13 @@
       const auth = JSON.parse(localStorage.getItem("siap_auth"));
       if (auth && typeof auth.tema_dx === "string") savedThemeId = auth.tema_dx;
       else if (!auth) savedThemeId = localStorage.getItem("siap_login_theme") || savedThemeId;
+      if (/^\/siap\/(?:login|recuperar-clave|solicitud-asesoria)\/?$/.test(window.location.pathname)) {
+        savedThemeId = localStorage.getItem("siap_login_theme") || savedThemeId;
+      }
+      if (/^\/siap\/solicitud-asesoria\/?$/.test(window.location.pathname)) {
+        const draft = JSON.parse(sessionStorage.getItem("siap_solicitud_borrador"));
+        if (draft && typeof draft.tema === "string") savedThemeId = draft.tema;
+      }
     } catch (error) {
       console.warn("No fue posible leer el estilo de la sesión.", error);
     }
@@ -51,6 +58,7 @@
   </script>
   <link rel="stylesheet" href="/siap/css/base.css">
   <link rel="stylesheet" href="/siap/css/login.css">
+  <link rel="stylesheet" href="/siap/css/solicitud-asesoria.css">
   <link rel="stylesheet" href="/siap/css/layout.css">
   <link rel="stylesheet" href="/siap/css/devextreme.css?v=2">
   <link rel="stylesheet" href="/siap/css/responsive.css">
@@ -61,6 +69,7 @@
   </header>
   <div id="login-container" class="dx-theme-background-color"></div>
   <div id="recovery-container" class="dx-theme-background-color"></div>
+  <div id="solicitud-asesoria-container"></div>
   <div id="app-container"></div>
 
   <div id="toast"></div>

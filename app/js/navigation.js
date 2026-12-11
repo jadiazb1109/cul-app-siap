@@ -5,6 +5,8 @@ import { initTiposIdentificacionGrid } from "./tipos-identificacion.js";
 import { initCatalogoDescripcion } from "./catalogos-descripcion.js";
 import { showCambiarClave } from "./cambiar-clave.js";
 import { initAuditoriaGrid } from "./auditoria.js";
+import { initProfesionalesGrid } from "./profesionales.js";
+import { initSolicitudesGrid } from "./solicitudes.js";
 import { tienePermiso } from "./permisos.js";
 import { notify } from "./devextreme-config.js";
 
@@ -13,27 +15,36 @@ const titles = {
   usuarios: ["Usuarios", "Administración de cuentas"],
   roles: ["Roles", "Configuración de permisos"],
   auditoria: ["Auditoría", "Registro de operaciones"],
+  profesionales: ["Profesionales", "Administración de profesionales"],
   periodos: ["Períodos", "Administración académica"],
   "tipos-identificacion": ["Tipos de identificación", "Catálogo de documentos"],
   "tipos-solicitud": ["Tipos de solicitud", "Catálogo de solicitudes"],
   "tipos-remision": ["Tipos de remisión", "Catálogo de remisiones"],
+  "tipos-documento": ["Tipos de documentos", "Catálogo de documentos"],
   poblaciones: ["Poblaciones", "Poblaciones atendidas"],
   programas: ["Programas", "Programas institucionales"],
   departamentos: ["Departamentos", "Catálogo geográfico"],
+  prioridades: ["Prioridades", "Catálogo de prioridades"],
+  cargos: ["Cargos", "Catálogo de cargos"],
+  "motivos-solicitud": ["Motivos de solicitud", "Catálogo de motivos de solicitud"],
   solicitudes: ["Solicitudes", "Asesorías psicológicas"],
   expedientes: ["Expedientes", "Historia clínica psicológica"],
 };
 
 const pageGroups = {
-  configuracion: ["usuarios", "roles", "auditoria"],
+  configuracion: ["usuarios", "roles", "auditoria", "profesionales"],
   administracion: [
     "periodos",
     "tipos-identificacion",
     "tipos-solicitud",
     "tipos-remision",
+    "tipos-documento",
     "poblaciones",
     "programas",
     "departamentos",
+    "prioridades",
+    "cargos",
+    "motivos-solicitud",
   ],
   asesoria: ["solicitudes", "expedientes"],
 };
@@ -122,6 +133,7 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "usuarios", text: "Usuarios", icon: "group" },
           { id: "roles", text: "Roles", icon: "key" },
           { id: "auditoria", text: "Auditoría", icon: "clock" },
+          { id: "profesionales", text: "Profesionales", icon: "runner" },
         ],
       },
       {
@@ -134,9 +146,13 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "tipos-identificacion", text: "Tipos de identificación", icon: "card" },
           { id: "tipos-solicitud", text: "Tipos de solicitud", icon: "contains" },
           { id: "tipos-remision", text: "Tipos de remisión", icon: "redo" },
+          { id: "tipos-documento", text: "Tipos de documentos", icon: "columnchooser" },
           { id: "poblaciones", text: "Poblaciones", icon: "group" },
           { id: "programas", text: "Programas", icon: "box" },
           { id: "departamentos", text: "Departamentos", icon: "map" },
+          { id: "prioridades", text: "Prioridades", icon: "clock" },
+          { id: "cargos", text: "Cargos", icon: "detailslayout" },
+          { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "taskhelpneeded" },
         ],
       },
       {
@@ -186,7 +202,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|poblaciones|programas|departamentos|solicitudes|expedientes)\/?$/
+    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|solicitudes|expedientes)\/?$/
   );
   if (!match) return "dashboard";
   return match[1] === "inicio" ? "dashboard" : match[1];
@@ -214,6 +230,8 @@ export function navigate(pageId, updateUrl = true) {
 
   if (pageId === "usuarios") initUsuariosGrid();
   if (pageId === "auditoria") initAuditoriaGrid();
+  if (pageId === "profesionales") initProfesionalesGrid();
+  if (pageId === "solicitudes") initSolicitudesGrid();
   if (pageId === "periodos") initPeriodosGrid();
   if (pageId === "tipos-identificacion") initTiposIdentificacionGrid();
   initCatalogoDescripcion(pageId);
