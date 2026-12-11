@@ -34,19 +34,28 @@ registrado y, con él, establecer una nueva contraseña. El código vence en
 ## Configuración del entorno
 
 El `.env` de la aplicación permite identificar el ambiente y la API configurada
-en el encabezado:
+en el encabezado. El encabezado se oculta cuando `APP_ENV` es `PROD`.
 
 ```dotenv
 APP_PORT=8081
 APP_ENV=LOCAL
 API_DISPLAY_URL=http://localhost:3000/api
+API_PORT=3000
 ```
 
-Cambie `APP_ENV` y `API_DISPLAY_URL` según el ambiente y reconstruya:
+Configure obligatoriamente `API_PORT` con el puerto de la API publicado en el host para ese
+ambiente. `API_DISPLAY_URL` solo identifica la API en el encabezado; no
+configura la conexión del proxy. Por ejemplo, si la API publica el puerto 3101,
+establezca `API_PORT=3101` en el `.env` de la aplicación.
+
+Cambie las variables según el ambiente y reconstruya:
 
 ```powershell
 docker compose up --build -d
 ```
+
+Las redirecciones conservan el host y puerto públicos utilizados por el
+navegador; nginx escucha internamente en el puerto 8081.
 
 ## Conectar desde XAMPP
 
@@ -74,8 +83,31 @@ El contenedor también puede reconstruirse sin reiniciar la API:
 docker compose up --build -d
 ```
 
+## Despliegue automático
+
+GitHub Actions despliega la aplicación al actualizar `develop` o `main`, o
+manualmente desde Actions seleccionando una de esas ramas. Usa respectivamente
+`/opt/proyectos/dev/cul/cul-app-siap-dev` y
+`/opt/proyectos/prod/cul/cul-app-siap-prod` en el VPS.
+
+Configure en el repositorio los secretos `VPS_HOST`, `VPS_USER`,
+`VPS_SSH_KEY` y, si la clave tiene frase de acceso, `VPS_SSH_PASSPHRASE`.
+En cada directorio debe existir el repositorio en su rama correspondiente,
+con acceso a `origin`, Docker Compose y su archivo `.env` configurado. El
+usuario SSH debe tener permisos para actualizar el repositorio y usar Docker.
+El despliegue comprueba la sintaxis JavaScript, exige un árbol sin cambios
+locales en archivos versionados y actualiza la rama solo con fast-forward hasta
+el commit ejecutado. Si la rama no coincide, el historial diverge o el servidor
+está más adelantado, falla sin descartar cambios ni retroceder.
+
+Solo se reconstruye y reinicia `cul-siap-app`; la API y su base de datos no se
+recrean. Configure un `APP_PORT` diferente por entorno si ambos comparten VPS.
+Configure `API_PORT` para que apunte al puerto publicado por la API del ambiente
+correcto antes de desplegar.
+
 La aplicación consume `/api`, y nginx redirige esas solicitudes a la API del
-host en `http://host.docker.internal:3000/api`.
+host en `http://host.docker.internal:<API_PORT>/api`. No hay un puerto
+predeterminado: `API_PORT` debe configurarse en el `.env` de cada ambiente.
 
 ## Estilos
 

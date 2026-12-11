@@ -1,0 +1,76 @@
+name: Deploy app Dev and Prod
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-app-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          for file in app/js/*.js; do
+            node --check "$file"
+          done
+
+      - name: Select deployment target
+        id: target
+        env:
+          BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" != "branch" ]; then
+            echo "El despliegue requiere una rama." >&2
+            exit 1
+          fi
+          case "$BRANCH" in
+            develop) echo "app_dir=/opt/proyectos/dev/cul/cul-app-siap-dev" >> "$GITHUB_OUTPUT" ;;
+            main) echo "app_dir=/opt/proyectos/prod/cul/cul-app-siap-prod" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Solo se permite desplegar develop o main." >&2; exit 1 ;;
+          esac
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          passphrase: ${{ secrets.VPS_SSH_PASSPHRASE }}
+          script: |
+            set -eu
+            cd "${{ steps.target.outputs.app_dir }}"
+            branch="${{ github.ref_name }}"
+            target="${{ github.sha }}"
+            if [ "$(git branch --show-current)" != "$branch" ]; then
+              echo "La rama del servidor no coincide con $branch." >&2
+              exit 1
+            fi
+            if ! git diff --quiet || ! git diff --cached --quiet; then
+              echo "Hay cambios locales sin guardar en el servidor." >&2
+              exit 1
+            fi
+            git fetch origin "$branch"
+            git merge-base --is-ancestor "$target" FETCH_HEAD
+            git merge-base --is-ancestor HEAD "$target"
+            git merge --ff-only "$target"
+            docker compose up -d --build --no-deps cul-siap-app
+            docker compose ps --status running --services | grep -Fx cul-siap-app
