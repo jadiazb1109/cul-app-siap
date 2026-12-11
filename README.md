@@ -40,9 +40,15 @@ en el encabezado:
 APP_PORT=8081
 APP_ENV=LOCAL
 API_DISPLAY_URL=http://localhost:3000/api
+API_PORT=3000
 ```
 
-Cambie `APP_PORT`, `APP_ENV` y `API_DISPLAY_URL` según el ambiente y reconstruya:
+Configure obligatoriamente `API_PORT` con el puerto de la API publicado en el host para ese
+ambiente. `API_DISPLAY_URL` solo identifica la API en el encabezado; no
+configura la conexión del proxy. Por ejemplo, si la API publica el puerto 3101,
+establezca `API_PORT=3101` en el `.env` de la aplicación.
+
+Cambie las variables según el ambiente y reconstruya:
 
 ```powershell
 docker compose up --build -d
@@ -96,11 +102,12 @@ está más adelantado, falla sin descartar cambios ni retroceder.
 
 Solo se reconstruye y reinicia `cul-siap-app`; la API y su base de datos no se
 recrean. Configure un `APP_PORT` diferente por entorno si ambos comparten VPS.
-El proxy de nginx apunta a la API del host en el puerto 3000: verifique que sea
-la API del ambiente correcto antes de desplegar.
+Configure `API_PORT` para que apunte al puerto publicado por la API del ambiente
+correcto antes de desplegar.
 
 La aplicación consume `/api`, y nginx redirige esas solicitudes a la API del
-host en `http://host.docker.internal:3000/api`.
+host en `http://host.docker.internal:<API_PORT>/api`. No hay un puerto
+predeterminado: `API_PORT` debe configurarse en el `.env` de cada ambiente.
 
 ## Estilos
 

@@ -3,10 +3,11 @@ services:
     image: cul-siap-app:0
     build: .
     environment:
-      - APP_ENV=${APP_ENV:-LOCAL}
-      - API_DISPLAY_URL=${API_DISPLAY_URL:-http://localhost:3000/api}
+      - APP_ENV=${APP_ENV}
+      - API_DISPLAY_URL=${API_DISPLAY_URL}
+      - API_PORT=${API_PORT}
     ports:
-      - "${APP_PORT:-8081}:8081"
+      - "${APP_PORT}:8081"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
