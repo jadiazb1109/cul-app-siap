@@ -42,11 +42,14 @@ APP_ENV=LOCAL
 API_DISPLAY_URL=http://localhost:3000/api
 ```
 
-Cambie `APP_ENV` y `API_DISPLAY_URL` según el ambiente y reconstruya:
+Cambie `APP_PORT`, `APP_ENV` y `API_DISPLAY_URL` según el ambiente y reconstruya:
 
 ```powershell
 docker compose up --build -d
 ```
+
+Las redirecciones conservan el host y puerto públicos utilizados por el
+navegador; nginx escucha internamente en el puerto 8081.
 
 ## Conectar desde XAMPP
 
