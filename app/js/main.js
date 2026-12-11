@@ -1,0 +1,148 @@
+import { initLogin, initLogout, showLogin } from "./auth.js";
+import { clearAuth, getAuth, getAuthUserName, isAuthValid } from "./session.js";
+import { initNavigation, getRoutePage } from "./navigation.js";
+import { initDashboard } from "./dashboard.js";
+import { initializeDevExtreme, notify } from "./devextreme-config.js";
+import { applySessionTheme } from "./themes.js";
+import { cargarPermisos } from "./permisos.js";
+import { initRecuperacion, showRecuperacion } from "./recuperacion.js";
+
+function showEnvironment() {
+  const config = window.SIAP_CONFIG || {};
+  document.getElementById("environment-info").textContent =
+    "Ambiente: " + (config.environment || "No configurado") +
+    " | API configurada: " + (config.apiDisplayUrl || "No configurada");
+}
+
+async function loadTemplate(containerId, path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("No fue posible cargar " + path);
+  document.getElementById(containerId).innerHTML = await response.text();
+}
+
+async function loadApplicationHtml() {
+  await Promise.all([
+    loadTemplate("login-container", "/siap/pages/login.html"),
+    loadTemplate("recovery-container", "/siap/pages/recuperar-clave.html"),
+    loadTemplate("app-container", "/siap/pages/app-shell.html"),
+  ]);
+
+  const loginView = document.querySelector("#login-view");
+  const recoveryView = document.querySelector("#recovery-view");
+  recoveryView.prepend(loginView.querySelector(".login-bg-decor").cloneNode(true));
+  recoveryView.querySelector(".login-background-tint").after(
+    loginView.querySelector(".welcome-panel").cloneNode(true)
+  );
+  document.querySelector(".workspace > .theme-tint").after(
+    loginView.querySelector(".login-bg-decor").cloneNode(true)
+  );
+  const pageContent = document.getElementById("page-content");
+  const pages = [
+    "dashboard",
+    "usuarios",
+    "roles",
+    "auditoria",
+    "periodos",
+    "tipos-identificacion",
+    "tipos-solicitud",
+    "tipos-remision",
+    "poblaciones",
+    "programas",
+    "departamentos",
+    "solicitudes",
+    "expedientes",
+  ];
+  await Promise.all(pages.map(async function (page) {
+    const response = await fetch("/siap/pages/" + page + ".html");
+    if (!response.ok) throw new Error("No fue posible cargar la página " + page);
+    pageContent.insertAdjacentHTML("beforeend", await response.text());
+  }));
+  $("#app-view .panel").addClass("dx-card dx-theme-background-color dx-theme-text-color");
+  $("#app-view .empty-state").addClass("dx-theme-background-color dx-theme-text-color");
+}
+
+async function showApp() {
+  const auth = getAuth();
+  if (!auth) {
+    showLogin();
+    return;
+  }
+
+  await cargarPermisos();
+  if (!isAuthValid()) return;
+  const nombre = getAuthUserName();
+
+  $("#login-view").addClass("hidden");
+  $("#app-view").removeClass("hidden");
+  $(".profile-name").text(nombre);
+  const initialPage = getRoutePage();
+  if (/\/login\/?$/.test(window.location.pathname) || /\/siap\/recuperar-clave\/?$/.test(window.location.pathname) || /\/siap\/?$/.test(window.location.pathname)
+      || /\/siap\/admin\/cambiar-clave\/?$/.test(window.location.pathname)) {
+    const routeId = initialPage === "dashboard" ? "inicio" : initialPage;
+    window.history.replaceState({ page: initialPage }, "", "/siap/admin/" + routeId);
+  }
+  initNavigation(initialPage);
+  initDashboard();
+}
+
+$(function () {
+  initializeDevExtreme();
+  showEnvironment();
+
+  const path = window.location.pathname;
+  if (!isAuthValid() && /^\/siap\/admin(?:\/|$)/.test(path)) {
+    clearAuth();
+    window.location.replace("/siap/login");
+    return;
+  }
+
+  loadApplicationHtml().then(async function () {
+    initLogin(async function () {
+      window.history.replaceState({ page: "dashboard" }, "", "/siap/admin/inicio");
+      window.location.reload();
+    });
+    initLogout(() => showLogin());
+
+    window.addEventListener("siap:unauthorized", function () {
+      clearAuth();
+      showLogin();
+    });
+
+    const authValid = isAuthValid();
+    const path = window.location.pathname;
+    const isLoginRoute = /^\/siap\/login\/?$/.test(path);
+    const isRecoveryRoute = /^\/siap\/recuperar-clave\/?$/.test(path);
+    const isRootRoute = path === "/" || /^\/siap\/?$/.test(path);
+
+    if (!authValid) {
+      clearAuth();
+      if (isRecoveryRoute) {
+        initRecuperacion();
+        showRecuperacion();
+        return;
+      }
+      if (!isLoginRoute) {
+        window.history.replaceState({ page: "login" }, "", "/siap/login");
+      }
+      showLogin();
+      return;
+    }
+
+    if (isLoginRoute || isRootRoute) {
+      window.history.replaceState({ page: "dashboard" }, "", "/siap/admin/inicio");
+    }
+    try {
+      if (await applySessionTheme()) return;
+    } catch (error) {
+      notify("No fue posible obtener el estilo del usuario: " + error.message, "error");
+      if (!isAuthValid()) return;
+    }
+    await showApp();
+  }).catch(function (error) {
+    notify(error.message, "error");
+    document.body.insertAdjacentHTML("afterbegin",
+      '<div class="alert" style="display:block;margin:20px">' +
+      $("<div>").text(error.message).html() +
+      "</div>");
+  });
+});

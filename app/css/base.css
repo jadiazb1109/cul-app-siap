@@ -1,0 +1,45 @@
+:root {
+  --navy: #172b4d;
+  --blue: #2f80ed;
+  --green: #27ae60;
+  --purple: #7e57c2;
+  --background: #f4f7fb;
+  --border: #e3e9f2;
+  --text: #25324b;
+  --muted: #7b8798;
+}
+
+* { box-sizing: border-box; }
+
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap");
+
+body {
+  margin: 0;
+  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+.hidden { display: none !important; }
+
+.environment-banner {
+  padding: 8px 16px;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.environment-banner h2 {
+  display: inline-block;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  animation: environment-scroll 25s linear infinite;
+}
+.environment-banner:hover h2,
+.environment-banner:focus h2 { animation-play-state: paused; }
+
+@keyframes environment-scroll {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}

@@ -1,0 +1,6 @@
+RewriteEngine On
+
+# Opcional: publica el contenedor desde XAMPP en /siap
+# Deben estar habilitados proxy_module y proxy_http_module en httpd.conf.
+RewriteRule ^$ http://localhost:8081/ [P,L]
+RewriteRule ^(.*)$ http://localhost:8081/$1 [P,L]

@@ -1,0 +1,25 @@
+<main id="recovery-view" class="login-layout recuperacion dx-theme-text-color hidden">
+  <div class="login-background-tint dx-theme-accent-as-text-color" aria-hidden="true"></div>
+  <section class="login-card recovery-card dx-card dx-theme-background-color dx-theme-text-color">
+    <img class="login-brand" src="/siap/imagenes/logos/Logos versiones y PNG_HORIZONTAL LETRA AZUL (1) (2).png" alt="Corporación Universitaria Latinoamericana">
+    <h2>Ingresa tus datos para recuperar la contraseña</h2>
+    <hr class="login-header-divider">
+    <form id="recovery-request-form">
+      <div class="field-group"><div id="recovery-email"></div></div>
+      <div id="recovery-request-button"></div>
+    </form>
+    <form id="recovery-confirm-form" class="hidden">
+      <p class="recovery-copy recovery-instructions" role="status"><small>Si el correo corresponde a un usuario activo, recibirás un código. Si ya solicitaste uno, usa el código vigente durante 15 minutos.</small></p>
+      <div class="field-group"><div id="recovery-code"></div></div>
+      <div class="field-group"><div id="recovery-password"></div></div>
+      <div class="field-group"><div id="recovery-confirm-password"></div></div>
+      <p class="recovery-help"><small>Para la contraseña use al menos 8 caracteres, con mayúscula, minúscula y número.</small></p>
+      <div id="recovery-confirm-button"></div>
+      <button type="button" class="recovery-link dx-theme-accent-as-text-color" id="recovery-other-email">Usar otro correo o solicitar otro código</button>
+    </form>
+    <p id="recovery-success" class="recovery-copy hidden" role="status">Contraseña restablecida. Se cerraron todas las sesiones. Ya puedes iniciar sesión.</p>
+    <div class="recovery-back"><a class="dx-theme-accent-as-text-color" href="/siap/login">Volver a iniciar sesión</a></div>
+    <hr class="login-footer-divider">
+    <div class="login-footer">SIAP © 2026</div>
+  </section>
+</main>

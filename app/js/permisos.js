@@ -1,0 +1,45 @@
+import { apiRequest } from "./api.js";
+import { getAuth } from "./session.js";
+
+const paginas = {
+  usuarios: [1, "usuarios"],
+  roles: [2, "roles"],
+  auditoria: [3, "auditoria"],
+  periodos: [4, "periodos"],
+  "tipos-identificacion": [5, "tipos_identificacion"],
+  "tipos-solicitud": [6, "tipos_solicitud"],
+  "tipos-remision": [7, "tipos_remision"],
+  poblaciones: [8, "poblaciones"],
+  programas: [9, "programas"],
+  departamentos: [10, "departamentos"],
+  solicitudes: [11, "solicitudes"],
+  expedientes: [12, "expedientes"],
+};
+
+let contexto;
+
+export async function cargarPermisos() {
+  contexto = undefined;
+  const token = getAuth()?.access_token;
+  if (!token) throw new Error("Debe iniciar sesión para cargar los permisos.");
+  const resultado = await apiRequest("/general/auth/permisos");
+  if (getAuth()?.access_token !== token) throw new Error("La sesión cambió al cargar los permisos.");
+  if (!resultado || !Array.isArray(resultado.paginas_configuradas) ||
+      !resultado.paginas_configuradas.every(Number.isSafeInteger) ||
+      !Array.isArray(resultado.permisos) ||
+      !resultado.permisos.every(item => Number.isSafeInteger(item?.pagina_id) && typeof item.codigo === "string")) {
+    throw new Error("La respuesta de permisos no es válida.");
+  }
+  contexto = {
+    paginas: new Set(resultado.paginas_configuradas),
+    permisos: new Set(resultado.permisos.map(item => item.pagina_id + ":" + item.codigo)),
+  };
+}
+
+export function tienePermiso(pageId, accion) {
+  const pagina = paginas[pageId];
+  if (!pagina) return true;
+  if (!contexto) throw new Error("Los permisos aún no se han cargado.");
+  const [id, prefijo] = pagina;
+  return !contexto.paginas.has(id) || contexto.permisos.has(id + ":" + prefijo + ":" + accion);
+}

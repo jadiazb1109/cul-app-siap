@@ -1,0 +1,44 @@
+@media (prefers-reduced-motion: reduce) {
+  .environment-banner { overflow-x: auto; }
+  .environment-banner h2 { animation: none; }
+  .inicio-feature, .inicio-feature-icon { transition: none; }
+  .inicio-feature:hover, .inicio-feature:hover .inicio-feature-icon { transform: none; }
+}
+
+@media (max-width: 900px) {
+  .login-layout { grid-template-columns: 1fr; width: min(520px, calc(100% - 28px)); gap: 0; padding: 32px 0; }
+  .login-layout.recuperacion { grid-template-columns: 1fr; }
+  .welcome-panel { display: none; }
+  .welcome-panel { justify-self: center; }
+  .login-card { justify-self: center; }
+  .welcome-brand h1 { font-size: 26px; }
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: -280px; width: 280px; visibility: hidden; transition: left .2s; }
+  .sidebar.open { left: 0; visibility: visible; }
+  .sidebar.open ~ .sidebar-backdrop { display: block; }
+  .topbar-identity { display: flex; }
+  .sidebar.open ~ .workspace .topbar-identity { display: none; }
+  .menu-toggle { display: block; }
+  .content { padding: 18px 16px 32px; }
+}
+
+@media (max-width: 700px) {
+  .inicio-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .login-layout { padding: 16px 12px; }
+  .welcome-panel { display: none; }
+  .login-card { max-width: 100%; padding: 32px 20px 28px; }
+  .login-options { flex-wrap: wrap; }
+  .login-options .forgot { width: 100%; margin: 8px 0 0; }
+  .login-card { padding: 24px 18px; }
+  .profile div:last-child { display: none; }
+  .topbar { padding: 0 16px; }
+  .topbar-logo { width: 92px; }
+  .topbar-logo img { width: 92px; }
+}
+
+@media (max-width: 480px) {
+  .inicio-features { grid-template-columns: 1fr; }
+}

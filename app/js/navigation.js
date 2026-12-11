@@ -1,0 +1,243 @@
+import { initUsuariosGrid } from "./grids.js";
+import { initThemes } from "./themes.js";
+import { initPeriodosGrid } from "./periodos.js";
+import { initTiposIdentificacionGrid } from "./tipos-identificacion.js";
+import { initCatalogoDescripcion } from "./catalogos-descripcion.js";
+import { showCambiarClave } from "./cambiar-clave.js";
+import { initAuditoriaGrid } from "./auditoria.js";
+import { tienePermiso } from "./permisos.js";
+import { notify } from "./devextreme-config.js";
+
+const titles = {
+  dashboard: ["Inicio", "Bienvenido al sistema"],
+  usuarios: ["Usuarios", "Administración de cuentas"],
+  roles: ["Roles", "Configuración de permisos"],
+  auditoria: ["Auditoría", "Registro de operaciones"],
+  periodos: ["Períodos", "Administración académica"],
+  "tipos-identificacion": ["Tipos de identificación", "Catálogo de documentos"],
+  "tipos-solicitud": ["Tipos de solicitud", "Catálogo de solicitudes"],
+  "tipos-remision": ["Tipos de remisión", "Catálogo de remisiones"],
+  poblaciones: ["Poblaciones", "Poblaciones atendidas"],
+  programas: ["Programas", "Programas institucionales"],
+  departamentos: ["Departamentos", "Catálogo geográfico"],
+  solicitudes: ["Solicitudes", "Asesorías psicológicas"],
+  expedientes: ["Expedientes", "Historia clínica psicológica"],
+};
+
+const pageGroups = {
+  configuracion: ["usuarios", "roles", "auditoria"],
+  administracion: [
+    "periodos",
+    "tipos-identificacion",
+    "tipos-solicitud",
+    "tipos-remision",
+    "poblaciones",
+    "programas",
+    "departamentos",
+  ],
+  asesoria: ["solicitudes", "expedientes"],
+};
+
+let currentMenuPage = null;
+let personalizacionMenuInstance = null;
+let mainMenuInitialized = false;
+
+function menuPermitido(items) {
+  return items.flatMap(item => {
+    if (item.items) {
+      const children = menuPermitido(item.items);
+      return children.length ? [{ ...item, items: children }] : [];
+    }
+    return tienePermiso(item.id, "ver") ? [item] : [];
+  });
+}
+
+function updateSelectedMenuStyle(event) {
+  const menu = event.component.element();
+  menu.find(".dx-treeview-node")
+    .removeClass("dx-button dx-button-mode-contained dx-button-default");
+  menu.find(".dx-treeview-node.dx-state-selected")
+    .addClass("dx-button dx-button-mode-contained dx-button-default");
+}
+
+function initPersonalizacionMenu() {
+  const container = $("#personalizacion-menu");
+  if (!container.length || container.hasClass("dx-treeview")) return;
+
+  personalizacionMenuInstance = container.dxTreeView({
+    items: [{
+      id: "personalizacion",
+      text: "Personalización",
+      icon: "preferences",
+      expanded: false,
+      items: [
+        { id: "temas", text: "Estilos", icon: "color" },
+        { id: "cambiar-clave", text: "Cambiar contraseña", icon: "key" },
+      ],
+    }],
+    dataStructure: "tree",
+    expandAllEnabled: false,
+    expandEvent: "click",
+    animationEnabled: true,
+    selectionMode: "single",
+    selectByClick: false,
+    onSelectionChanged: updateSelectedMenuStyle,
+    onItemClick: function (event) {
+      if (event.itemData.items) return;
+      if (event.itemData.id === "temas") {
+        event.component.unselectAll();
+        event.component.collapseItem("personalizacion");
+        initThemes();
+        return;
+      }
+      if (event.itemData.id === "cambiar-clave") {
+        event.component.unselectAll();
+        event.component.collapseItem("personalizacion");
+        showCambiarClave();
+        return;
+      }
+      if (!titles[event.itemData.id]) return;
+      navigate(event.itemData.id);
+      event.component.collapseItem("personalizacion");
+    },
+  }).dxTreeView("instance");
+}
+
+export function initNavigation(initialPageId = "dashboard") {
+  if (mainMenuInitialized) {
+    navigate(initialPageId, false);
+    setTimeout(initPersonalizacionMenu, 0);
+    return;
+  }
+  mainMenuInitialized = true;
+  $("#main-menu").dxTreeView({
+    items: menuPermitido([
+      { id: "dashboard", text: "Inicio", icon: "home" },
+      {
+        id: "configuracion",
+        text: "Configuración",
+        icon: "preferences",
+        expanded: false,
+        items: [
+          { id: "usuarios", text: "Usuarios", icon: "group" },
+          { id: "roles", text: "Roles", icon: "key" },
+          { id: "auditoria", text: "Auditoría", icon: "clock" },
+        ],
+      },
+      {
+        id: "administracion",
+        text: "Administración",
+        icon: "product",
+        expanded: false,
+        items: [
+          { id: "periodos", text: "Períodos", icon: "event" },
+          { id: "tipos-identificacion", text: "Tipos de identificación", icon: "card" },
+          { id: "tipos-solicitud", text: "Tipos de solicitud", icon: "contains" },
+          { id: "tipos-remision", text: "Tipos de remisión", icon: "redo" },
+          { id: "poblaciones", text: "Poblaciones", icon: "group" },
+          { id: "programas", text: "Programas", icon: "box" },
+          { id: "departamentos", text: "Departamentos", icon: "map" },
+        ],
+      },
+      {
+        id: "asesoria",
+        text: "Asesoría",
+        icon: "folder",
+        expanded: false,
+        items: [
+          { id: "solicitudes", text: "Solicitudes", icon: "event" },
+          { id: "expedientes", text: "Expedientes", icon: "folder" },
+        ],
+      },
+    ]),
+    dataStructure: "tree",
+    expandAllEnabled: false,
+    expandEvent: "click",
+    animationEnabled: true,
+    selectionMode: "single",
+    selectByClick: false,
+    onSelectionChanged: updateSelectedMenuStyle,
+    onItemClick: function (event) {
+      if (event.itemData.items) return;
+      if (!titles[event.itemData.id]) return;
+      navigate(event.itemData.id);
+    },
+  });
+
+  setTimeout(initPersonalizacionMenu, 0);
+
+  $("#menu-toggle").off("click").on("click", function () {
+    if (window.innerWidth <= 900) {
+      $(".sidebar").toggleClass("open");
+    } else {
+      $(".sidebar").toggleClass("collapsed");
+      $(".app-shell").toggleClass("sidebar-collapsed");
+    }
+  });
+  $("#sidebar-backdrop").off("click").on("click", function () {
+    $(".sidebar").removeClass("open");
+  });
+  navigate(initialPageId, false);
+
+  window.addEventListener("popstate", function () {
+    navigate(getRoutePage(), false);
+  });
+}
+
+export function getRoutePage() {
+  const match = window.location.pathname.match(
+    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|poblaciones|programas|departamentos|solicitudes|expedientes)\/?$/
+  );
+  if (!match) return "dashboard";
+  return match[1] === "inicio" ? "dashboard" : match[1];
+}
+
+export function navigate(pageId, updateUrl = true) {
+  if (!titles[pageId]) pageId = "dashboard";
+  if (!tienePermiso(pageId, "ver")) {
+    notify("No tiene permiso para ver esta página.", "warning");
+    pageId = "dashboard";
+    if (!updateUrl) window.history.replaceState({ page: pageId }, "", "/siap/admin/inicio");
+  }
+
+  if (updateUrl) {
+    const routeId = pageId === "dashboard" ? "inicio" : pageId;
+    window.history.pushState({ page: pageId }, "", "/siap/admin/" + routeId);
+  }
+
+  const menuInstance = $("#main-menu").dxTreeView("instance");
+  if (menuInstance) syncMenuState(pageId, menuInstance);
+
+  $(".page").removeClass("active");
+  $("#" + pageId + "-page").addClass("active");
+  $(".sidebar").removeClass("open");
+
+  if (pageId === "usuarios") initUsuariosGrid();
+  if (pageId === "auditoria") initAuditoriaGrid();
+  if (pageId === "periodos") initPeriodosGrid();
+  if (pageId === "tipos-identificacion") initTiposIdentificacionGrid();
+  initCatalogoDescripcion(pageId);
+}
+
+function syncMenuState(pageId, menuInstance) {
+  if (currentMenuPage === pageId) return;
+  currentMenuPage = pageId;
+  menuInstance.unselectAll();
+
+  Object.entries(pageGroups).forEach(function ([groupId, pageIds]) {
+    const shouldExpand = pageIds.includes(pageId);
+    if (shouldExpand) menuInstance.expandItem(groupId);
+    else menuInstance.collapseItem(groupId);
+  });
+
+  if (pageId === "dashboard") {
+    menuInstance.selectItem("dashboard");
+  } else {
+    menuInstance.selectItem(pageId);
+  }
+
+  const personalizacionMenu = personalizacionMenuInstance;
+  if (personalizacionMenu) {
+    personalizacionMenu.unselectAll();
+  }
+}
