@@ -34,7 +34,7 @@ registrado y, con él, establecer una nueva contraseña. El código vence en
 ## Configuración del entorno
 
 El `.env` de la aplicación permite identificar el ambiente y la API configurada
-en el encabezado:
+en el encabezado. El encabezado se oculta cuando `APP_ENV` es `PROD`.
 
 ```dotenv
 APP_PORT=8081
