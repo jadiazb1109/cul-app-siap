@@ -6,6 +6,8 @@ import { initializeDevExtreme, notify } from "./devextreme-config.js";
 import { applySessionTheme } from "./themes.js";
 import { cargarPermisos } from "./permisos.js";
 import { initRecuperacion, showRecuperacion } from "./recuperacion.js";
+import { initSolicitudAsesoria } from "./solicitud-asesoria.js";
+import { apiRequest } from "./api.js";
 
 function showEnvironment() {
   const config = window.SIAP_CONFIG || {};
@@ -28,11 +30,15 @@ async function loadApplicationHtml() {
   await Promise.all([
     loadTemplate("login-container", "/siap/pages/login.html"),
     loadTemplate("recovery-container", "/siap/pages/recuperar-clave.html"),
+    loadTemplate("solicitud-asesoria-container", "/siap/pages/solicitud-asesoria.html"),
     loadTemplate("app-container", "/siap/pages/app-shell.html"),
   ]);
 
   const loginView = document.querySelector("#login-view");
   const recoveryView = document.querySelector("#recovery-view");
+  document.querySelector("#solicitud-asesoria-view").prepend(
+    loginView.querySelector(".login-bg-decor").cloneNode(true)
+  );
   recoveryView.prepend(loginView.querySelector(".login-bg-decor").cloneNode(true));
   recoveryView.querySelector(".login-background-tint").after(
     loginView.querySelector(".welcome-panel").cloneNode(true)
@@ -46,13 +52,18 @@ async function loadApplicationHtml() {
     "usuarios",
     "roles",
     "auditoria",
+    "profesionales",
     "periodos",
     "tipos-identificacion",
     "tipos-solicitud",
     "tipos-remision",
+    "tipos-documento",
     "poblaciones",
     "programas",
     "departamentos",
+    "prioridades",
+    "cargos",
+    "motivos-solicitud",
     "solicitudes",
     "expedientes",
   ];
@@ -75,6 +86,18 @@ async function showApp() {
   await cargarPermisos();
   if (!isAuthValid()) return;
   const nombre = getAuthUserName();
+  try {
+    const perfil = await apiRequest("/admin/usuarios/me/cargo");
+    if (getAuth()?.access_token !== auth.access_token) return;
+    if (perfil.cargo !== null && typeof perfil.cargo !== "string") {
+      throw new Error("La API devolvió un cargo inválido.");
+    }
+    $(".profile-cargo").text(perfil.cargo || "").toggleClass("hidden", !perfil.cargo);
+  } catch (error) {
+    if (!isAuthValid() || getAuth()?.access_token !== auth.access_token) return;
+    $(".profile-cargo").text("").addClass("hidden");
+    notify("No fue posible consultar el cargo del usuario: " + error.message, "error");
+  }
 
   $("#login-view").addClass("hidden");
   $("#app-view").removeClass("hidden");
@@ -116,7 +139,15 @@ $(function () {
     const path = window.location.pathname;
     const isLoginRoute = /^\/siap\/login\/?$/.test(path);
     const isRecoveryRoute = /^\/siap\/recuperar-clave\/?$/.test(path);
+    const isSolicitudRoute = /^\/siap\/solicitud-asesoria\/?$/.test(path);
     const isRootRoute = path === "/" || /^\/siap\/?$/.test(path);
+
+    if (isSolicitudRoute) {
+      $("#login-view").addClass("hidden");
+      $("#solicitud-asesoria-view").removeClass("hidden");
+      await initSolicitudAsesoria();
+      return;
+    }
 
     if (!authValid) {
       clearAuth();

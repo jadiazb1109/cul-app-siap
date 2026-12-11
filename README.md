@@ -26,6 +26,34 @@ Si conserva una versión anterior a esta configuración, actualice una vez con
 Ctrl+F5 después de reconstruir el contenedor.
 
 Al iniciar sesión, la aplicación abre la página Inicio.
+En el menú se muestra el nombre del usuario y, si tiene un profesional activo
+asociado, el cargo correspondiente. Se actualiza al recargar la aplicación o al
+cerrar sesión y volver a ingresar.
+
+Desde «¿Necesitas asesoría?» se accede al formulario público de solicitud.
+Los selectores consultan los catálogos activos de la API.
+Los datos de remisión se solicitan únicamente para solicitudes por remisión.
+Al cambiar el tipo de solicitud se limpian los datos del remitente.
+Según la categoría de la población, se solicita un departamento o programa.
+La identificación y el teléfono son obligatorios en solicitudes voluntarias.
+El correo del solicitante es obligatorio cuando no es una remisión; en las
+remisiones se usa el correo de quien remite. Para las solicitudes voluntarias
+también se solicita la aceptación del acuerdo de
+consentimiento. Las observaciones y la aceptación del tratamiento de datos son
+obligatorias en todos los tipos de solicitud.
+Al pulsar Enviar solicitud se marcan los campos obligatorios y se notifica el
+primer error. También se valida el formato de los correos ingresados. Al enviar
+se registra la solicitud con el período actual activo y se envía una
+confirmación por correo. Si falla el registro se conservan los campos; si solo
+falla el correo se muestra el número de la solicitud y se advierte que no debe
+enviarse nuevamente.
+La barra lateral permite ajustar y restablecer el tamaño del formulario y
+compartir el estilo seleccionado con el inicio de sesión, sin modificar el
+estilo guardado en la cuenta.
+También permite activar o desactivar el alto contraste en el formulario.
+Restablecer devuelve el tamaño y el contraste a sus valores iniciales.
+Al cambiar de familia de estilo, la página se recarga y recupera los datos
+escritos desde un borrador temporal de la pestaña.
 
 Desde «¿Olvidaste tu contraseña?» (`/siap/recuperar-clave`) se puede solicitar un código al correo
 registrado y, con él, establecer una nueva contraseña. El código vence en
@@ -130,11 +158,46 @@ seleccione un registro y pulse Consultar. La API comprueba los permisos
 `auditoria:ver` y `auditoria:consultar`.
 
 El menú y las acciones usan la unión de permisos activos de los roles activos
-del usuario. Las páginas sin permisos configurados quedan visibles; si hay
+del usuario. Las páginas sin permisos configurados quedan visibles, salvo
+Profesionales, que requiere configurar permisos; si hay
 permisos configurados, cada acción requiere su código. Actualizar no tiene un
 permiso independiente. Los cambios se reflejan en la interfaz al recargar,
 aunque la API los aplica en cada solicitud. La exportación se realiza en el
 navegador y sus datos ya están visibles en la tabla.
+
+## Solicitudes de asesoría
+
+En Asesoría > Solicitudes se puede actualizar, modificar, consultar y exportar.
+Las observaciones se muestran al desplegar la fila; las aceptaciones se
+consultan en el detalle de la solicitud. Las columnas se ajustan a su contenido.
+Las columnas desde ID hasta Prioridad permanecen fijas a la izquierda.
+Las solicitudes se agrupan inicialmente por profesional y muestran su cantidad
+en cada grupo, incluyendo las que aún no tienen profesional asignado.
+La modificación permite cambiar la asignación de período, prioridad y
+motivo, el profesional y los datos personales del solicitante. La consulta muestra el
+contenido completo. Los catálogos conservan las opciones inactivas para
+visualizar relaciones históricas. La página 11 usa `solicitudes_asesoria:ver`,
+`solicitudes_asesoria:modificar`, `solicitudes_asesoria:consultar` y `solicitudes_asesoria:exportar`; los
+permisos deben configurarse y asignarse a los roles en la base de datos.
+La fecha mostrada conserva la hora local registrada en PostgreSQL.
+
+## Motivos de solicitud
+
+En Administración > Motivos de solicitud se puede actualizar, adicionar,
+modificar, consultar y exportar. El motivo se asigna desde la modificación de
+una solicitud; las solicitudes previas pueden permanecer sin motivo.
+El modal de modificación recarga los motivos para mostrar los cambios recientes
+del catálogo.
+El selector de profesional muestra el cargo seguido del nombre.
+
+## Profesionales
+
+En Configuración > Profesionales se puede actualizar, adicionar, modificar,
+consultar y exportar. Cada usuario puede tener un único profesional asociado a
+un cargo. La tabla muestra el nombre y correo del usuario asociado. El selector
+de usuario muestra usuario, nombre y correo; al modificar solo pueden cambiarse
+el cargo y el estado. Los selectores permiten elegir únicamente usuarios y
+cargos activos; los registros existentes conservan sus relaciones.
 
 ## Períodos
 
@@ -156,7 +219,7 @@ El filtro de encabezado está visible por defecto; cada tabla puede sobrescribir
 El panel permite actualizar, adicionar, modificar, consultar y exportar a Excel.
 Los tipos nuevos se crean activos; al modificarlos puede cambiarse su estado.
 
-Roles, Tipos de solicitud, Tipos de remisión, Programas, Departamentos y Poblaciones ofrecen las mismas
+Roles, Tipos de solicitud, Tipos de remisión, Tipos de documentos, Programas, Departamentos, Prioridades, Cargos y Poblaciones ofrecen las mismas
 acciones y configuración de tabla. En Poblaciones, la categoría puede ser
 Programa o Departamento.
 

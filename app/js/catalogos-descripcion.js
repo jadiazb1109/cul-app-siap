@@ -23,6 +23,12 @@ const configs = {
     sheet: "Tipos de remisión",
     fileName: "tipos_remision",
   },
+  "tipos-documento": {
+    singular: "tipo de documento",
+    plural: "tipos de documentos",
+    sheet: "Tipos de documentos",
+    fileName: "tipos_documentos",
+  },
   programas: {
     singular: "programa",
     plural: "programas",
@@ -34,6 +40,25 @@ const configs = {
     plural: "departamentos",
     sheet: "Departamentos",
     fileName: "departamentos",
+  },
+  prioridades: {
+    singular: "prioridad",
+    plural: "prioridades",
+    sheet: "Prioridades",
+    fileName: "prioridades",
+    feminine: true,
+  },
+  cargos: {
+    singular: "cargo",
+    plural: "cargos",
+    sheet: "Cargos",
+    fileName: "cargos",
+  },
+  "motivos-solicitud": {
+    singular: "motivo de solicitud",
+    plural: "motivos de solicitud",
+    sheet: "Motivos de solicitud",
+    fileName: "motivos_solicitud",
   },
   poblaciones: {
     singular: "población",

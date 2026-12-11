@@ -12,8 +12,13 @@ const paginas = {
   poblaciones: [8, "poblaciones"],
   programas: [9, "programas"],
   departamentos: [10, "departamentos"],
-  solicitudes: [11, "solicitudes"],
+  solicitudes: [11, "solicitudes_asesoria"],
   expedientes: [12, "expedientes"],
+  prioridades: [13, "prioridades"],
+  cargos: [14, "cargos"],
+  profesionales: [15, "profesionales", true],
+  "tipos-documento": [16, "tipos_documentos"],
+  "motivos-solicitud": [17, "motivos_solicitud"],
 };
 
 let contexto;
@@ -22,7 +27,7 @@ export async function cargarPermisos() {
   contexto = undefined;
   const token = getAuth()?.access_token;
   if (!token) throw new Error("Debe iniciar sesión para cargar los permisos.");
-  const resultado = await apiRequest("/general/auth/permisos");
+  const resultado = await apiRequest("/admin/usuarios/me/permisos");
   if (getAuth()?.access_token !== token) throw new Error("La sesión cambió al cargar los permisos.");
   if (!resultado || !Array.isArray(resultado.paginas_configuradas) ||
       !resultado.paginas_configuradas.every(Number.isSafeInteger) ||
@@ -40,6 +45,7 @@ export function tienePermiso(pageId, accion) {
   const pagina = paginas[pageId];
   if (!pagina) return true;
   if (!contexto) throw new Error("Los permisos aún no se han cargado.");
-  const [id, prefijo] = pagina;
+  const [id, prefijo, requiereConfiguracion] = pagina;
+  if (requiereConfiguracion && !contexto.paginas.has(id)) return false;
   return !contexto.paginas.has(id) || contexto.permisos.has(id + ":" + prefijo + ":" + accion);
 }

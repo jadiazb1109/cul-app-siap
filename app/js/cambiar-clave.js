@@ -99,7 +99,7 @@ export function showCambiarClave() {
             event.component.option("disabled", true);
             event.component.option("text", "Guardando...");
             try {
-              await withButtonLoading(event.component, () => apiRequest("/general/auth/clave", {
+              await withButtonLoading(event.component, () => apiRequest("/admin/usuarios/me/clave", {
                 method: "PATCH",
                 body: JSON.stringify({ clave_actual: actual, clave_nueva: nueva }),
               }));
