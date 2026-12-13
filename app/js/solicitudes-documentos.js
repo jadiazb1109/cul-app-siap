@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, createGridNotifications } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const resource = "/admin/solicitudes-asesoria";
@@ -30,6 +30,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
   let guardar;
   let eliminar;
   let ocupada = false;
+  let finalizarCargaEliminacion;
   function marcarArchivoInvalido(componente, invalido) {
     componente.element().toggleClass("documentos-archivo-invalido", invalido)
       .find('input[type="file"]').attr("aria-invalid", String(invalido));
@@ -115,18 +116,20 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
             ocupada = true;
             actualizarAcciones();
             try {
-              await apiRequest(base, { method: "POST", body });
-              tipo.option("value", null);
-              descripcion.option("value", "");
-              archivo.reset();
-              try {
-                const actualizados = await apiRequest(base);
-                lista.clearSelection();
-                lista.option("dataSource", actualizados);
-                notifications.success("Documento cargado correctamente.");
-              } catch (error) {
-                notifications.error("El documento se guardó, pero no se pudo actualizar la lista: " + error.message);
-              }
+              await withButtonLoading(guardar, async () => {
+                await apiRequest(base, { method: "POST", body });
+                tipo.option("value", null);
+                descripcion.option("value", "");
+                archivo.reset();
+                try {
+                  const actualizados = await apiRequest(base);
+                  lista.clearSelection();
+                  lista.option("dataSource", actualizados);
+                  notifications.success("Documento cargado correctamente.");
+                } catch (error) {
+                  notifications.error("El documento se guardó, pero no se pudo actualizar la lista: " + error.message);
+                }
+              });
             } catch (error) {
               notifications.error("No fue posible confirmar la carga. Verifique la lista antes de intentar nuevamente: " + error.message);
             } finally {
@@ -177,17 +180,23 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
         onRowRemoving: function (event) {
           ocupada = true;
           actualizarAcciones();
+          void withButtonLoading(eliminar, () => new Promise(resolve => { finalizarCargaEliminacion = resolve; }));
           event.cancel = apiRequest(base + "/" + event.key, { method: "DELETE" })
             .then(() => false)
             .catch(error => {
               notifications.error("No fue posible eliminar el documento: " + error.message);
+              finalizarCargaEliminacion();
               ocupada = false;
               actualizarAcciones();
               return true;
             });
         },
-        onRowRemoved: async function () {
+        onRowRemoved: async function (event) {
           try {
+            if (event.error) {
+              notifications.error("El documento se eliminó, pero no se pudo actualizar la lista: " + event.error.message);
+              return;
+            }
             const actualizados = await apiRequest(base);
             lista.clearSelection();
             lista.option("dataSource", actualizados);
@@ -195,6 +204,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
           } catch (error) {
             notifications.error("El documento se eliminó, pero no se pudo actualizar la lista: " + error.message);
           } finally {
+            finalizarCargaEliminacion();
             ocupada = false;
             actualizarAcciones();
           }
@@ -203,11 +213,22 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
           { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
           { dataField: "tipo", caption: "Tipo" },
           {
-            caption: "Ruta", allowFiltering: false, allowSorting: false, allowGrouping: false,
+            caption: "Descargar", allowFiltering: false, allowSorting: false, allowGrouping: false,
             cellTemplate: function (cell, info) {
               $("<a>", { href: "#", text: "Visualizar" }).appendTo(cell).on("click", async function (event) {
                 event.preventDefault();
+                if (ocupada) return;
+                ocupada = true;
+                actualizarAcciones();
+                const carga = $("<div>").appendTo("body");
+                const indicador = carga.dxLoadPanel({
+                  message: "Cargando documento...",
+                  shading: true,
+                  hideOnOutsideClick: false,
+                  position: { of: window },
+                }).dxLoadPanel("instance");
                 try {
+                  indicador.show();
                   const blob = await apiRequest(base + "/" + info.data.id + "/contenido", { responseType: "blob" });
                   const url = URL.createObjectURL(blob);
                   const enlace = document.createElement("a");
@@ -222,6 +243,11 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
                   setTimeout(() => URL.revokeObjectURL(url), 60000);
                 } catch (error) {
                   notifications.error("No fue posible visualizar el documento: " + error.message);
+                } finally {
+                  indicador.dispose();
+                  carga.remove();
+                  ocupada = false;
+                  actualizarAcciones();
                 }
               });
             },
