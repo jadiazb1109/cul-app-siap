@@ -2,7 +2,7 @@ import { initLogin, initLogout, showLogin } from "./auth.js";
 import { clearAuth, getAuth, getAuthUserName, isAuthValid } from "./session.js";
 import { initNavigation, getRoutePage } from "./navigation.js";
 import { initDashboard } from "./dashboard.js";
-import { initializeDevExtreme, notify } from "./devextreme-config.js";
+import { finalizarCargaInicial, iniciarCargaInicial, initializeDevExtreme, notify } from "./devextreme-config.js";
 import { applySessionTheme } from "./themes.js";
 import { cargarPermisos } from "./permisos.js";
 import { initRecuperacion, showRecuperacion } from "./recuperacion.js";
@@ -113,20 +113,29 @@ async function showApp() {
 }
 
 $(function () {
-  initializeDevExtreme();
-  showEnvironment();
+  let redirigiendo = false;
+  Promise.resolve().then(async function () {
+    initializeDevExtreme();
+    showEnvironment();
 
-  const path = window.location.pathname;
-  if (!isAuthValid() && /^\/siap\/admin(?:\/|$)/.test(path)) {
-    clearAuth();
-    window.location.replace("/siap/login");
-    return;
-  }
+    const path = window.location.pathname;
+    if (!isAuthValid() && /^\/siap\/admin(?:\/|$)/.test(path)) {
+      clearAuth();
+      window.location.replace("/siap/login");
+      redirigiendo = true;
+      return;
+    }
 
-  loadApplicationHtml().then(async function () {
+    await loadApplicationHtml();
     initLogin(async function () {
-      window.history.replaceState({ page: "dashboard" }, "", "/siap/admin/inicio");
-      window.location.reload();
+      iniciarCargaInicial();
+      try {
+        window.history.replaceState({ page: "dashboard" }, "", "/siap/admin/inicio");
+        window.location.reload();
+      } catch (error) {
+        finalizarCargaInicial();
+        throw error;
+      }
     });
     initLogout(() => showLogin());
 
@@ -136,11 +145,11 @@ $(function () {
     });
 
     const authValid = isAuthValid();
-    const path = window.location.pathname;
-    const isLoginRoute = /^\/siap\/login\/?$/.test(path);
-    const isRecoveryRoute = /^\/siap\/recuperar-clave\/?$/.test(path);
-    const isSolicitudRoute = /^\/siap\/solicitud-asesoria\/?$/.test(path);
-    const isRootRoute = path === "/" || /^\/siap\/?$/.test(path);
+    const rutaActual = window.location.pathname;
+    const isLoginRoute = /^\/siap\/login\/?$/.test(rutaActual);
+    const isRecoveryRoute = /^\/siap\/recuperar-clave\/?$/.test(rutaActual);
+    const isSolicitudRoute = /^\/siap\/solicitud-asesoria\/?$/.test(rutaActual);
+    const isRootRoute = rutaActual === "/" || /^\/siap\/?$/.test(rutaActual);
 
     if (isSolicitudRoute) {
       $("#login-view").addClass("hidden");
@@ -167,7 +176,10 @@ $(function () {
       window.history.replaceState({ page: "dashboard" }, "", "/siap/admin/inicio");
     }
     try {
-      if (await applySessionTheme()) return;
+      if (await applySessionTheme()) {
+        redirigiendo = true;
+        return;
+      }
     } catch (error) {
       notify("No fue posible obtener el estilo del usuario: " + error.message, "error");
       if (!isAuthValid()) return;
@@ -179,5 +191,7 @@ $(function () {
       '<div class="alert" style="display:block;margin:20px">' +
       $("<div>").text(error.message).html() +
       "</div>");
+  }).finally(function () {
+    if (!redirigiendo) finalizarCargaInicial();
   });
 });

@@ -64,6 +64,17 @@
   <link rel="stylesheet" href="/siap/css/responsive.css">
 </head>
 <body>
+  <div id="carga-inicial" class="carga-inicial dx-theme-background-color dx-theme-text-color" role="status" aria-live="polite">
+    <div class="cul-stage dx-theme-accent-as-text-color" aria-hidden="true">
+      <span class="pulse-ring"></span>
+      <svg class="logo-orbit-svg" viewBox="0 0 132 132">
+        <circle class="orbit-track" cx="66" cy="66" r="56"></circle>
+        <circle class="orbit-tracer" cx="66" cy="66" r="56"></circle>
+      </svg>
+      <img src="/siap/imagenes/logos/icono_cul.png" alt="" class="cul-logo">
+    </div>
+    <div class="cul-label" id="mensaje-carga">Sintonizando tu espacio...</div>
+  </div>
   <header class="environment-banner hidden dx-theme-background-color dx-theme-text-color" tabindex="0" aria-label="Información del ambiente y de la API">
     <h2 id="environment-info"></h2>
   </header>
@@ -74,11 +85,48 @@
 
   <div id="toast"></div>
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn3.devexpress.com/jslib/23.2.6/js/dx.all.js"></script>
+  <script>
+    const frasesCarga = [
+      "Sintonizando tu espacio...",
+      "Desde Bienestar estamos de tu lado...",
+      "Preparando tu sesión con calma...",
+      "Un momento, ya casi estamos...",
+    ];
+    let indiceFraseCarga = -1;
+    let intervaloFrases;
+    function cambiarFraseCarga() {
+      let siguiente = Math.floor(Math.random() * (frasesCarga.length - (indiceFraseCarga < 0 ? 0 : 1)));
+      if (indiceFraseCarga >= 0 && siguiente >= indiceFraseCarga) siguiente++;
+      indiceFraseCarga = siguiente;
+      document.getElementById("mensaje-carga").textContent = frasesCarga[indiceFraseCarga];
+    }
+    function iniciarFrasesCarga() {
+      clearInterval(intervaloFrases);
+      cambiarFraseCarga();
+      intervaloFrases = setInterval(cambiarFraseCarga, 2600);
+    }
+    window.addEventListener("siap:carga-inicial:iniciar", iniciarFrasesCarga);
+    window.addEventListener("siap:carga-inicial:finalizar", () => clearInterval(intervaloFrases));
+    iniciarFrasesCarga();
+
+    function informarErrorCarga() {
+      document.getElementById("carga-inicial").hidden = true;
+      clearInterval(intervaloFrases);
+      if (document.getElementById("error-carga-inicial")) return;
+      const error = document.createElement("div");
+      error.id = "error-carga-inicial";
+      error.setAttribute("role", "alert");
+      error.style.margin = "20px";
+      error.textContent = "No fue posible cargar la aplicación. Compruebe su conexión y vuelva a intentarlo.";
+      document.body.prepend(error);
+      console.error("No fue posible cargar un recurso necesario para iniciar la aplicación.");
+    }
+  </script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js" onerror="informarErrorCarga()"></script>
+  <script src="https://cdn3.devexpress.com/jslib/23.2.6/js/dx.all.js" onerror="informarErrorCarga()"></script>
   <script src="https://cdn.jsdelivr.net/npm/devextreme-exceljs-fork@4.4.1/dist/dx-exceljs-fork.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <script src="/siap/config.js"></script>
-  <script type="module" src="/siap/js/main.js"></script>
+  <script type="module" src="/siap/js/main.js" onerror="informarErrorCarga()"></script>
 </body>
 </html>

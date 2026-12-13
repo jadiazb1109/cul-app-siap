@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud } from "./solicitudes-documentos.js";
 
@@ -13,10 +13,12 @@ let detailPopup;
 let detailForm;
 let opcionesPromise;
 let solicitudEditandoId;
+let editando = false;
 
 function opciones() {
   if (!opcionesPromise) {
-    opcionesPromise = apiRequest("/admin/solicitudes-asesoria-opciones").catch(error => {
+    const cargar = () => apiRequest("/admin/solicitudes-asesoria-opciones");
+    opcionesPromise = (editando ? conCargaInicial(cargar) : cargar()).catch(error => {
       opcionesPromise = null;
       throw error;
     });
@@ -67,7 +69,7 @@ async function showDetail() {
   if (key === undefined) return;
   detailButton.option("disabled", true);
   try {
-    const row = await apiRequest(resource + "/" + key);
+    const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
     if (!detailPopup) {
       const field = (dataField, text, colSpan = 1) => ({
         dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
@@ -133,6 +135,7 @@ export function initSolicitudesGrid() {
     ...DEVEXTREME_CONFIG.dataGridList,
     ...edicion,
     onEditingStart: function (event) {
+      editando = true;
       edicion.onEditingStart(event);
       limpiarCacheCatalogos();
       solicitudEditandoId = event.data.id;
@@ -212,6 +215,7 @@ export function initSolicitudesGrid() {
           styleGridEditPopupButtons(event.component, grid);
           event.component.option("title", "Modificar solicitud #" + solicitudEditandoId);
         },
+        onHidden: function () { editando = false; },
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar solicitud..." },

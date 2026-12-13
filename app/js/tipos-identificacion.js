@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const resource = "/admin/tipos-identificacion";
@@ -24,7 +24,7 @@ async function showDetail() {
 
   detailButton.option("disabled", true);
   try {
-    const row = await apiRequest(resource + "/" + key);
+    const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
     if (!detailPopup) {
       detailPopup = $("<div>").appendTo("body").dxPopup({
         ...DEVEXTREME_CONFIG.gridPopup,
