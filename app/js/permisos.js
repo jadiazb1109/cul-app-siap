@@ -13,6 +13,7 @@ const paginas = {
   programas: [9, "programas"],
   departamentos: [10, "departamentos"],
   solicitudes: [11, "solicitudes_asesoria"],
+  "solicitudes-documentos": [11, "solicitudes_documentos", true],
   expedientes: [12, "expedientes"],
   prioridades: [13, "prioridades"],
   cargos: [14, "cargos"],

@@ -64,13 +64,23 @@
 .solicitud-asesoria .dx-widget,
 .solicitud-asesoria .dx-texteditor-input { font-family: "Montserrat", "Segoe UI", Arial, sans-serif; }
 
-.solicitud-asesoria .solicitud-campo-invalido.dx-texteditor,
+.solicitud-asesoria .dx-invalid-message { display: none; }
+.solicitud-asesoria .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+
 body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido.dx-texteditor {
-  border: 1px solid #d9534f !important;
+  border-color: #ff8a80 !important;
 }
-.solicitud-asesoria .solicitud-campo-invalido .dx-checkbox-icon,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-label,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-label-before,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-label-after {
+  border-color: #ff8a80 !important;
+}
 body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-checkbox-icon {
-  border: 1px solid #d9534f !important;
+  border: 1px solid #ff8a80 !important;
+}
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-label,
+body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido .dx-label span {
+  color: #ff8a80 !important;
 }
 
 .solicitud-accesibilidad {

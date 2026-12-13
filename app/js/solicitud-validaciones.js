@@ -42,6 +42,7 @@ let esRemision = false;
 function setInvalid(selector, widget, invalid) {
   const editor = $(selector)[widget]("instance");
   $(selector).toggleClass("solicitud-campo-invalido", invalid);
+  editor.option("isValid", !invalid);
   if (widget === "dxCheckBox") {
     editor.element().attr("aria-invalid", String(invalid));
   } else {

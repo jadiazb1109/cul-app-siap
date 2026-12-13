@@ -9,19 +9,20 @@ export const apiBaseUrl = window.location.pathname === "/siap"
 
 export async function apiRequest(path, options) {
   const auth = getAuth();
+  const { responseType, ...requestOptions } = options || {};
   const headers = Object.assign(
-    { "Content-Type": "application/json" },
-    (options && options.headers) || {},
+    requestOptions.body instanceof FormData ? {} : { "Content-Type": "application/json" },
+    requestOptions.headers || {},
     auth ? { Authorization: "Bearer " + auth.access_token } : {}
   );
 
   let response;
   try {
-    response = await fetch(apiBaseUrl + path, Object.assign({}, options, { headers }));
+    response = await fetch(apiBaseUrl + path, Object.assign({}, requestOptions, { headers }));
   } catch (error) {
     throw new Error("No fue posible conectar con la API. Compruebe su conexión e inténtelo nuevamente.", { cause: error });
   }
-  const body = await response.clone().json().catch(() => ({}));
+  const body = response.ok ? null : await response.clone().json().catch(() => ({}));
   const apiMessage = Array.isArray(body?.message)
     ? body.message.join(" ")
     : body?.message;
@@ -36,9 +37,11 @@ export async function apiRequest(path, options) {
   }
 
   if (!response.ok) {
+    if (response.status === 413) throw new Error("El archivo supera el límite permitido de 20 MB.");
     throw new Error(apiMessage || "No fue posible completar la operación.");
   }
 
   if (response.status === 204) return null;
+  if (responseType === "blob") return response.blob();
   return response.json();
 }

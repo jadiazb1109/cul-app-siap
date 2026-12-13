@@ -72,6 +72,24 @@
 .periodos-edit-popup .dx-form .dx-field-item-label-content { width: 85px !important; }
 .grid-edit-popup .dx-invalid-message { display: none; }
 .grid-edit-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+.solicitudes-edit-popup .dx-popup-content { overflow-y: auto; overscroll-behavior: contain; }
+.documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+.documentos-campos .dx-invalid-message { display: none; }
+.documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+.documentos-fila-carga { display: flex; align-items: flex-end; gap: 16px; margin-top: 14px; }
+.documentos-archivo { flex: 1; min-width: 0; }
+.documentos-archivo .dx-fileuploader { border: 1px solid transparent; border-radius: 4px; }
+.documentos-archivo .documentos-archivo-invalido { border-color: #d9534f; }
+.documentos-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.documentos-grid-panel { border-radius: 10px; }
+.documento-estado { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.documento-estado-activo { background: #d9f2df; color: #225d34; }
+.documento-estado-eliminado { background: #fce4e4; color: #872d2a; }
+@media (max-width: 560px) {
+  .documentos-campos { grid-template-columns: minmax(0, 1fr); }
+  .documentos-fila-carga { flex-wrap: wrap; }
+  .documentos-archivo { flex-basis: 100%; }
+}
 .button-load-indicator { display: inline-block; vertical-align: middle; margin-right: 8px; }
 .grid-notification { z-index: 2147483647 !important; pointer-events: none; }
 .dx-toast-wrapper .dx-toast-content { color: #fff; }
