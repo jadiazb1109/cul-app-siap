@@ -22,6 +22,106 @@ body {
 
 .hidden { display: none !important; }
 
+.carga-inicial {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: var(--background);
+  background-image: radial-gradient(circle at top, color-mix(in srgb, currentColor 5%, transparent), transparent);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.carga-inicial[hidden] { display: none; }
+.cul-stage {
+  position: relative;
+  width: 165px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.cul-logo {
+  position: relative;
+  z-index: 2;
+  max-width: 100px;
+  max-height: 84px;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, currentColor 25%, transparent));
+  transform-origin: center;
+  animation: cul-heartbeat 1.8s ease-in-out infinite;
+}
+.logo-orbit-svg {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+  transform-origin: center;
+  animation: cul-heartbeat 1.8s ease-in-out infinite;
+}
+.orbit-track {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: .22;
+  stroke-width: 2.5;
+}
+.orbit-tracer {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 95 285;
+  stroke-dashoffset: 0;
+  transform-origin: 66px 66px;
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: cul-trace-orbit 2.8s linear infinite;
+}
+.pulse-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  animation: cul-ring-expand 1.8s ease-out infinite;
+}
+.cul-label {
+  margin-top: 22px;
+  padding: 0 16px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: .4px;
+  text-align: center;
+}
+@keyframes cul-trace-orbit {
+  from { stroke-dashoffset: 0; transform: rotate(0deg); }
+  to { stroke-dashoffset: -380; transform: rotate(360deg); }
+}
+@keyframes cul-heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.12); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.07); }
+  70% { transform: scale(1); }
+}
+@keyframes cul-ring-expand {
+  from { transform: scale(.75); opacity: .7; }
+  to { transform: scale(1.85); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cul-logo, .logo-orbit-svg, .orbit-tracer, .pulse-ring { animation: none; }
+}
+
 .environment-banner {
   padding: 8px 16px;
   overflow: hidden;

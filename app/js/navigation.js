@@ -8,7 +8,7 @@ import { initAuditoriaGrid } from "./auditoria.js";
 import { initProfesionalesGrid } from "./profesionales.js";
 import { initSolicitudesGrid } from "./solicitudes.js";
 import { tienePermiso } from "./permisos.js";
-import { notify } from "./devextreme-config.js";
+import { finalizarCargaInicial, iniciarCargaInicial, notify } from "./devextreme-config.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
@@ -52,6 +52,30 @@ const pageGroups = {
 let currentMenuPage = null;
 let personalizacionMenuInstance = null;
 let mainMenuInitialized = false;
+let cancelarCargaPagina;
+
+function esperarCargaGrid(pageId) {
+  const element = $("#" + pageId + "-grid");
+  if (!element.hasClass("dx-datagrid")) return;
+  const grid = element.dxDataGrid("instance");
+  const source = grid.getDataSource();
+  if (!source || source.isLoaded()) return;
+
+  iniciarCargaInicial();
+  const finalizar = () => {
+    grid.off("contentReady", alRenderizar);
+    source.off("loadError", finalizar);
+    cancelarCargaPagina = null;
+    finalizarCargaInicial();
+  };
+  const alRenderizar = () => {
+    if (source.isLoaded()) finalizar();
+  };
+  cancelarCargaPagina = finalizar;
+  grid.on("contentReady", alRenderizar);
+  source.on("loadError", finalizar);
+  if (source.isLoaded()) finalizar();
+}
 
 function menuPermitido(items) {
   return items.flatMap(item => {
@@ -209,6 +233,7 @@ export function getRoutePage() {
 }
 
 export function navigate(pageId, updateUrl = true) {
+  if (cancelarCargaPagina) cancelarCargaPagina();
   if (!titles[pageId]) pageId = "dashboard";
   if (!tienePermiso(pageId, "ver")) {
     notify("No tiene permiso para ver esta página.", "warning");
@@ -235,6 +260,7 @@ export function navigate(pageId, updateUrl = true) {
   if (pageId === "periodos") initPeriodosGrid();
   if (pageId === "tipos-identificacion") initTiposIdentificacionGrid();
   initCatalogoDescripcion(pageId);
+  esperarCargaGrid(pageId);
 }
 
 function syncMenuState(pageId, menuInstance) {

@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const resource = "/admin/profesionales";
@@ -9,16 +9,21 @@ let editButton;
 let detailButton;
 let detailPopup;
 let detailForm;
+let editando = false;
+
+function cargarCatalogo(path) {
+  return editando ? conCargaInicial(() => apiRequest(path)) : apiRequest(path);
+}
 
 const usuarios = new DevExpress.data.CustomStore({
   key: "id",
   loadMode: "raw",
-  load: () => apiRequest("/admin/profesionales-usuarios"),
+  load: () => cargarCatalogo("/admin/profesionales-usuarios"),
 });
 const cargos = new DevExpress.data.CustomStore({
   key: "id",
   loadMode: "raw",
-  load: () => apiRequest("/admin/profesionales-cargos"),
+  load: () => cargarCatalogo("/admin/profesionales-cargos"),
 });
 
 function usuarioTexto(usuario) {
@@ -45,7 +50,7 @@ async function showDetail() {
 
   detailButton.option("disabled", true);
   try {
-    const row = await apiRequest(resource + "/" + key);
+    const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
     if (!detailPopup) {
       detailPopup = $("<div>").appendTo("body").dxPopup({
         ...DEVEXTREME_CONFIG.gridPopup,
@@ -91,13 +96,22 @@ async function showDetail() {
 export function initProfesionalesGrid() {
   if (grid) return;
 
+  const edicion = createPersistentGridEditing(notifications, () => ({ activo: true }), {
+    insert: "Profesional creado",
+    update: "Profesional actualizado",
+  });
   grid = $("#profesionales-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
-    ...createPersistentGridEditing(notifications, () => ({ activo: true }), {
-      insert: "Profesional creado",
-      update: "Profesional actualizado",
-    }),
+    ...edicion,
+    onInitNewRow: function (event) {
+      editando = true;
+      edicion.onInitNewRow(event);
+    },
+    onEditingStart: function (event) {
+      editando = true;
+      edicion.onEditingStart(event);
+    },
     onEditorPreparing: function (event) {
       prepareModalGridEditor(event);
       if (event.parentType === "dataRow" && event.editorName === "dxSelectBox") {
@@ -146,6 +160,7 @@ export function initProfesionalesGrid() {
           styleGridEditPopupButtons(event.component, grid);
           event.component.option("title", isAdding() ? "Adicionar profesional" : "Modificar profesional");
         },
+        onHidden: function () { editando = false; },
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar profesional..." },

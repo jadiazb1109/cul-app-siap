@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, finalizarCargaInicial, iniciarCargaInicial } from "./devextreme-config.js";
 
 export function createRolesPermisosAction(rolesGrid, actions, notifications, onAssigned) {
   let button;
@@ -34,6 +34,7 @@ export function createRolesPermisosAction(rolesGrid, actions, notifications, onA
 
     loading = true;
     updateSelection();
+    iniciarCargaInicial();
     try {
       const [permisos, asignados] = await Promise.all([
         apiRequest("/admin/permisos-activos"),
@@ -87,6 +88,7 @@ export function createRolesPermisosAction(rolesGrid, actions, notifications, onA
     } catch (error) {
       notifications.report(error);
     } finally {
+      finalizarCargaInicial();
       loading = false;
       updateSelection();
     }

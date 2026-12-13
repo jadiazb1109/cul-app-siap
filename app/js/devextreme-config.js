@@ -1,5 +1,29 @@
 const FORM_LABEL_MODE = "static";
 
+let cargasIniciales = 1;
+
+export function iniciarCargaInicial() {
+  if (cargasIniciales === 0) window.dispatchEvent(new Event("siap:carga-inicial:iniciar"));
+  cargasIniciales++;
+  document.getElementById("carga-inicial").classList.remove("hidden");
+}
+
+export function finalizarCargaInicial() {
+  if (cargasIniciales > 0 && --cargasIniciales === 0) {
+    document.getElementById("carga-inicial").classList.add("hidden");
+    window.dispatchEvent(new Event("siap:carga-inicial:finalizar"));
+  }
+}
+
+export async function conCargaInicial(action) {
+  iniciarCargaInicial();
+  try {
+    return await action();
+  } finally {
+    finalizarCargaInicial();
+  }
+}
+
 export const DEVEXTREME_CONFIG = Object.freeze({
   locale: "es",
   theme: "light",

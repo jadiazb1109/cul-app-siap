@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const resource = "/admin/solicitudes-asesoria";
@@ -13,10 +13,10 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
   let documentos;
   let tipos;
   try {
-    [documentos, tipos] = await Promise.all([
+    [documentos, tipos] = await conCargaInicial(() => Promise.all([
       apiRequest(base),
       puedeAgregar ? apiRequest(resource + "/documentos/tipos") : Promise.resolve([]),
-    ]);
+    ]));
   } catch (error) {
     notifications.report(error);
     return;
