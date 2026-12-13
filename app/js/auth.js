@@ -14,19 +14,27 @@ function submitOnEnter(event) {
 export function initLogin(onAuthenticated) {
   usuarioTextBox = $("#usuario").dxTextBox({
     ...DEVEXTREME_CONFIG.textBox,
-    label: "Usuario",
+    label: "Usuario *",
     placeholder: "",
     height: 44,
+    inputAttr: { "aria-required": "true" },
     onEnterKey: submitOnEnter,
+    onValueChanged: event => {
+      if (String(event.value || "").trim()) event.component.option("isValid", true);
+    },
   }).dxTextBox("instance");
 
   claveTextBox = $("#clave").dxTextBox({
     ...DEVEXTREME_CONFIG.textBox,
     mode: "password",
-    label: "Contraseña",
+    label: "Contraseña *",
     placeholder: "",
     height: 44,
+    inputAttr: { "aria-required": "true" },
     onEnterKey: submitOnEnter,
+    onValueChanged: event => {
+      if (event.value) event.component.option("isValid", true);
+    },
     buttons: [passwordToggleButton(() => claveTextBox)],
   }).dxTextBox("instance");
 
@@ -46,8 +54,11 @@ export function initLogin(onAuthenticated) {
     const usuario = String(usuarioTextBox.option("value") || "").trim();
     const clave = claveTextBox.option("value");
 
+    usuarioTextBox.option("isValid", Boolean(usuario));
+    claveTextBox.option("isValid", Boolean(clave));
     if (!usuario || !clave) {
       notify("Ingrese usuario y contraseña.", "warning");
+      (usuario ? claveTextBox : usuarioTextBox).focus();
       return;
     }
 
@@ -76,6 +87,8 @@ export function showLogin() {
     window.history.replaceState({ page: "login" }, "", "/siap/login");
   }
   if (claveTextBox) claveTextBox.reset();
+  if (usuarioTextBox) usuarioTextBox.option("isValid", true);
+  if (claveTextBox) claveTextBox.option("isValid", true);
 }
 
 export function logout() {

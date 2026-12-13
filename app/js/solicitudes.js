@@ -1,15 +1,18 @@
 import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, addGridAction, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
+import { abrirDocumentosSolicitud } from "./solicitudes-documentos.js";
 
 const resource = "/admin/solicitudes-asesoria";
 const notifications = createGridNotifications();
 let grid;
 let editButton;
 let detailButton;
+let documentosButton;
 let detailPopup;
 let detailForm;
 let opcionesPromise;
+let solicitudEditandoId;
 
 function opciones() {
   if (!opcionesPromise) {
@@ -71,7 +74,7 @@ async function showDetail() {
       });
       detailPopup = $("<div>").appendTo("body").dxPopup({
         ...DEVEXTREME_CONFIG.gridPopup,
-        title: "Consultar solicitud de asesoría",
+        title: "Consultar solicitud",
         width: 850,
         maxWidth: "95vw",
         height: "85vh",
@@ -108,9 +111,6 @@ async function showDetail() {
               field("telefono", "Teléfono"),
               field("correo", "Correo electrónico"),
               { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", editorOptions: { height: 110 }, colSpan: 2 },
-              { dataField: "acepta_tratamiento_datos", label: { text: "Acepta tratamiento de datos" }, editorType: "dxCheckBox" },
-              { dataField: "acepta_consentimiento", label: { text: "Acepta consentimiento" }, editorType: "dxCheckBox" },
-              { dataField: "activo", label: { text: "Activo" }, editorType: "dxCheckBox" },
             ],
           }).dxForm("instance");
         },
@@ -135,11 +135,17 @@ export function initSolicitudesGrid() {
     onEditingStart: function (event) {
       edicion.onEditingStart(event);
       limpiarCacheCatalogos();
+      solicitudEditandoId = event.data.id;
+      const tipo = (event.data.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+      event.component.option("editing.form.items[1].visible", tipo === "REMISION");
     },
     onEditorPreparing: function (event) {
       prepareModalGridEditor(event);
       if (event.parentType === "dataRow" && event.editorName === "dxSelectBox") {
         event.editorOptions.searchEnabled = true;
+        if (event.dataField === "periodo_id") {
+          event.editorOptions.displayExpr = item => item ? descripcion(item) + (item.is_actual ? " - Actual" : "") : "";
+        }
         if (event.dataField === "motivo_id") event.editorOptions.dataSource = motivos;
         if (event.dataField === "profesional_id") {
           event.editorOptions.dataSource = profesionales;
@@ -176,10 +182,19 @@ export function initSolicitudesGrid() {
         ...DEVEXTREME_CONFIG.modalForm,
         colCount: 1,
         items: [
-          { itemType: "group", caption: "Asignación", colCount: 3, items: [
-            "periodo_id", "prioridad_id", "motivo_id", { dataField: "profesional_id", colSpan: 3 },
+          { itemType: "group", colCount: 3, items: [
+            "periodo_id", "prioridad_id", "motivo_id",
+            { dataField: "profesional_id", colSpan: 2 },
+            { dataField: "tipo_solicitud", editorOptions: { readOnly: true } },
           ] },
-          { itemType: "group", caption: "Datos personales", colCount: 2, items: [
+          { itemType: "group", caption: "Remitente", colCount: 2, visible: false, items: [
+            { dataField: "tipo_remision", editorOptions: { readOnly: true } },
+            { dataField: "remitente_nombre", editorOptions: { readOnly: true } },
+            { dataField: "remitente_cargo", editorOptions: { readOnly: true } },
+            { dataField: "remitente_telefono", editorOptions: { readOnly: true } },
+            { dataField: "remitente_correo", editorOptions: { readOnly: true } },
+          ] },
+          { itemType: "group", caption: "Solicitante", colCount: 2, items: [
             { dataField: "nombre_completo", colSpan: 2 },
             "tipo_identificacion_id", "numero_identificacion", "telefono", "correo",
           ] },
@@ -187,12 +202,16 @@ export function initSolicitudesGrid() {
       },
       popup: {
         ...DEVEXTREME_CONFIG.gridPopup,
-        title: "Modificar solicitud de asesoría",
+        showTitle: true,
+        title: "Modificar solicitud",
         width: 850,
         maxWidth: "95vw",
-        height: "auto",
-        wrapperAttr: { class: "dx-datagrid-edit-popup grid-edit-popup" },
-        onShowing: event => styleGridEditPopupButtons(event.component, grid),
+        height: "85vh",
+        wrapperAttr: { class: "dx-datagrid-edit-popup grid-edit-popup solicitudes-edit-popup" },
+        onShowing: function (event) {
+          styleGridEditPopupButtons(event.component, grid);
+          event.component.option("title", "Modificar solicitud #" + solicitudEditandoId);
+        },
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar solicitud..." },
@@ -207,6 +226,7 @@ export function initSolicitudesGrid() {
       const disabled = event.selectedRowKeys.length !== 1;
       if (editButton) editButton.option("disabled", disabled);
       if (detailButton) detailButton.option("disabled", disabled);
+      if (documentosButton) documentosButton.option("disabled", disabled);
     },
     columns: [
       { dataField: "id", caption: "ID", fixed: true, allowEditing: false },
@@ -247,6 +267,10 @@ export function initSolicitudesGrid() {
     else notify("Seleccione una solicitud visible para modificarla.", "warning");
   }, true);
   if (tienePermiso("solicitudes", "consultar")) detailButton = addGridAction("#solicitudes-actions", "search", "Consultar", showDetail, true);
+  if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction("#solicitudes-actions", "attach", "Documentos", function () {
+    const id = grid.getSelectedRowKeys()[0];
+    if (id !== undefined) void abrirDocumentosSolicitud(id);
+  }, true);
   if (tienePermiso("solicitudes", "exportar")) addGridAction("#solicitudes-actions", "exportxlsx", "Exportar a Excel", async function () {
     try {
       await exportDataGridToExcel(grid, "solicitudes-asesoria", "Solicitudes");

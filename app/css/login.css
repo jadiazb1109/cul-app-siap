@@ -255,6 +255,9 @@ body {
 
 .login-card .dx-texteditor-input { height: 42px; }
 
+#login-form .dx-invalid-message { display: none; }
+#login-form .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+
 .password-toggle-button {
   height: 42px;
   margin: 0 1px 0 0;
