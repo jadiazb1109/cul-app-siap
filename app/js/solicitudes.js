@@ -219,7 +219,6 @@ export function initSolicitudesGrid() {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar solicitud..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -253,7 +252,7 @@ export function initSolicitudesGrid() {
       { dataField: "numero_identificacion", caption: "Cédula", editorOptions: { maxLength: 40 } },
       { dataField: "telefono", caption: "Teléfono", editorOptions: { maxLength: 30, mode: "tel" } },
       { dataField: "correo", caption: "Correo electrónico", editorOptions: { maxLength: 160, mode: "email" }, validationRules: [{ type: "email", message: "Ingrese un correo electrónico válido." }] },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 

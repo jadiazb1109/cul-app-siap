@@ -67,7 +67,6 @@ export function createUsuariosRolesAction(usuariosGrid, actions, notifications, 
               keyExpr: "id",
               selection: { mode: "multiple", showCheckBoxesMode: "always", selectAllMode: "allPages" },
               searchPanel: { visible: true, placeholder: "Buscar rol..." },
-              toolbar: { items: ["groupPanel", "searchPanel"] },
               columns: [
                 { dataField: "descripcion", caption: "Descripción" },
               ],

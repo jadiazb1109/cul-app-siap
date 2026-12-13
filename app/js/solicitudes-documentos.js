@@ -44,7 +44,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
   }
   const popup = host.dxPopup({
     ...DEVEXTREME_CONFIG.gridPopup,
-    title: "Documentos de solicitud #" + idSolicitud,
+    title: "Documentos de la solicitud # " + idSolicitud,
     width: 900,
     maxWidth: "95vw",
     height: "85vh",
@@ -53,6 +53,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
       widget: "dxButton", toolbar: "bottom", location: "after",
       options: { ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cerrar", onClick: () => popup.hide() },
     }],
+    onShown: () => lista.updateDimensions().catch(error => notifications.report(error)),
     onHiding: event => { if (ocupada) event.cancel = true; },
     onHidden: event => { event.component.dispose(); host.remove(); },
     contentTemplate: function (content) {
@@ -162,8 +163,6 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
         dataSource: documentos,
         keyExpr: "id",
         noDataText: "No hay documentos cargados.",
-        columnAutoWidth: true,
-        wordWrapEnabled: true,
         selection: { mode: "single" },
         onSelectionChanged: function (event) {
           if (eliminar) eliminar.option("disabled", ocupada || event.selectedRowsData.length !== 1 || !event.selectedRowsData[0].activo);
@@ -252,6 +251,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
               });
             },
           },
+          { dataField: "usuario", caption: "Usuario", calculateCellValue: row => row.usuario || "Sin registrar" },
           {
             dataField: "activo", caption: "Estado", dataType: "string",
             calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
@@ -262,7 +262,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
           },
           { dataField: "nombre_cargado", caption: "Archivo" },
           { dataField: "descripcion", caption: "Descripción" },
-          { type: "buttons", visible: false },
+          { type: "buttons", visible: false, showInColumnChooser: false },
         ],
       }).dxDataGrid("instance");
     },
