@@ -148,7 +148,6 @@ export function initUsuariosGrid() {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar usuario..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -196,7 +195,7 @@ export function initUsuariosGrid() {
         ],
       },
       { dataField: "activo", caption: "Activo", dataType: "boolean", formItem: { colSpan: 3 } },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 

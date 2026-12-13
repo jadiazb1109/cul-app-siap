@@ -219,7 +219,6 @@ export function initCatalogoDescripcion(pageId) {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar " + config.singular + "..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -250,7 +249,7 @@ export function initCatalogoDescripcion(pageId) {
         validationRules: [{ type: "required", message: "La categoría es obligatoria." }],
       }] : []),
       { dataField: "activo", caption: "Activo", dataType: "boolean" },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 

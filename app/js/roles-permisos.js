@@ -63,7 +63,6 @@ export function createRolesPermisosAction(rolesGrid, actions, notifications, onA
               keyExpr: "id",
               selection: { mode: "multiple", showCheckBoxesMode: "always", selectAllMode: "allPages" },
               searchPanel: { visible: true, placeholder: "Buscar permiso..." },
-              toolbar: { items: ["groupPanel", "searchPanel"] },
               columns: [
                 { dataField: "pagina.titulo", caption: "Página" },
                 { dataField: "codigo", caption: "Código" },

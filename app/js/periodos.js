@@ -142,7 +142,6 @@ export function initPeriodosGrid() {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar período..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -161,7 +160,7 @@ export function initPeriodosGrid() {
       { dataField: "fecha_fin", caption: "Fin", dataType: "date", format: dateFormat, editorOptions: { displayFormat: dateFormat, useMaskBehavior: true, invalidDateMessage: "Ingrese una fecha de fin válida." }, validationRules: [{ type: "required", message: "La fecha de fin es obligatoria." }] },
       { dataField: "is_actual", caption: "Actual", dataType: "boolean" },
       { dataField: "activo", caption: "Activo", dataType: "boolean" },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 

@@ -164,7 +164,6 @@ export function initProfesionalesGrid() {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar profesional..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -194,7 +193,7 @@ export function initProfesionalesGrid() {
         validationRules: [{ type: "required", message: "El cargo es obligatorio." }],
       },
       { dataField: "activo", caption: "Activo", dataType: "boolean" },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 

@@ -81,7 +81,6 @@ export function initAuditoriaGrid() {
     }),
     selection: { mode: "single" },
     searchPanel: { visible: true, placeholder: "Buscar registro..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onSelectionChanged: event => {

@@ -48,10 +48,13 @@ export const DEVEXTREME_CONFIG = Object.freeze({
   dataGrid: {
     showBorders: true,
     columnAutoWidth: true,
+    showRowLines: true,
+    columnChooser: { enabled: true },
     rowAlternationEnabled: true,
     headerFilter: { visible: true },
   },
   dataGridList: {
+    toolbar: { items: ["groupPanel", "searchPanel", "columnChooserButton"] },
     filterRow: { visible: true },
     noDataText: "No hay datos",
     allowColumnReordering: true,

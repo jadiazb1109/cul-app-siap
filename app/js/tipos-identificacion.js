@@ -128,7 +128,6 @@ export function initTiposIdentificacionGrid() {
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar tipo de identificación..." },
-    toolbar: { items: ["groupPanel", "searchPanel"] },
     errorRowEnabled: false,
     onDataErrorOccurred: event => notifications.report(event.error),
     onRowValidating: function (event) {
@@ -157,7 +156,7 @@ export function initTiposIdentificacionGrid() {
         ],
       },
       { dataField: "activo", caption: "Activo", dataType: "boolean" },
-      { type: "buttons", visible: false },
+      { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
 
