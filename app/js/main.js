@@ -56,6 +56,7 @@ async function loadApplicationHtml() {
   const pageContent = document.getElementById("page-content");
   const pages = [
     "dashboard",
+    "dashboard-indicadores",
     "usuarios",
     "roles",
     "auditoria",
