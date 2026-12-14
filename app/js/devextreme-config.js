@@ -173,7 +173,7 @@ export async function exportDataGridToExcel(grid, fileName, sheetName) {
   );
 }
 
-export function createPersistentGridEditing(notifications, newRowData, messages) {
+export function createPersistentGridEditing(notifications, newRowData, messages, refreshGrid = grid => grid.refresh()) {
   let savedData;
   let saved = false;
   let saving = false;
@@ -182,11 +182,15 @@ export function createPersistentGridEditing(notifications, newRowData, messages)
     onInitNewRow: event => { Object.assign(event.data, newRowData()); },
     onEditingStart: event => { savedData = { ...event.data }; },
     onEditCanceling: event => { event.cancel = saving; },
-    onEditCanceled: function (event) {
+    onEditCanceled: async function (event) {
       savedData = undefined;
       if (!saved) return;
       saved = false;
-      event.component.refresh().catch(error => notifications.report(error));
+      try {
+        await refreshGrid(event.component);
+      } catch (error) {
+        notifications.report(error);
+      }
     },
     onSaving: function (event) {
       event.cancel = true;
@@ -222,7 +226,6 @@ export function createPersistentGridEditing(notifications, newRowData, messages)
             grid.option("editing.changes", [{ type: "update", key: change.key, data: savedData }]);
           }
           await grid.getDataSource().reload();
-          saved = false;
         } catch (cause) {
           failed = true;
           error = cause;

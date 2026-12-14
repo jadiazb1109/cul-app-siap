@@ -81,6 +81,14 @@ async function exportPeriodos() {
 export function initPeriodosGrid() {
   if (grid) return;
 
+  async function actualizar() {
+    try {
+      await grid.refresh();
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
+
   grid = $("#periodos-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
@@ -88,7 +96,7 @@ export function initPeriodosGrid() {
     ...createPersistentGridEditing(notifications, () => {
       const today = new Date();
       return { fecha_inicio: today, fecha_fin: new Date(today), is_actual: false, activo: true };
-    }, { insert: "Período creado", update: "Período actualizado" }),
+    }, { insert: "Período creado", update: "Período actualizado" }, actualizar),
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
       load: () => apiRequest("/admin/periodos"),
@@ -164,13 +172,7 @@ export function initPeriodosGrid() {
     ],
   }).dxDataGrid("instance");
 
-  addGridAction("#periodos-actions", "refresh", "Actualizar", async function () {
-    try {
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction("#periodos-actions", "refresh", "Actualizar", actualizar);
   if (tienePermiso("periodos", "adicionar")) addGridAction("#periodos-actions", "add", "Adicionar", () => grid.addRow());
   if (tienePermiso("periodos", "modificar")) editButton = addGridAction("#periodos-actions", "edit", "Modificar", function () {
     const key = grid.getSelectedRowKeys()[0];

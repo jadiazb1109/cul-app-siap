@@ -14,6 +14,59 @@ let detailForm;
 let opcionesPromise;
 let solicitudEditandoId;
 let editando = false;
+let historialContainer;
+let historialEstados = [];
+let cantidadEstados = null;
+let mensajeHistorial = "Cargando estados...";
+let versionHistorial = 0;
+
+function actualizarTituloEstados() {
+  if (!historialContainer) return;
+  const titulo = cantidadEstados === null ? "Estados" : `Estados - ${cantidadEstados} actualizaciones`;
+  historialContainer.closest(".dx-form-group").children(".dx-form-group-caption").text(titulo);
+}
+
+function mostrarHistorial() {
+  if (!historialContainer) return;
+  historialContainer.empty();
+  if (mensajeHistorial) {
+    $("<div>").text(mensajeHistorial).appendTo(historialContainer);
+    return;
+  }
+  const lista = $("<ol>", { class: "solicitudes-estados-timeline", tabindex: 0, "aria-label": "Historial de estados" }).appendTo(historialContainer);
+  historialEstados.forEach(registro => {
+    const item = $("<li>").appendTo(lista);
+    $("<strong>").text(registro.estado ?? "Sin estado").appendTo(item);
+    $("<span>").text(registro.fecha).appendTo(item);
+    $("<span>").text(registro.usuario).appendTo(item);
+  });
+}
+
+async function cargarHistorial(id) {
+  const version = ++versionHistorial;
+  cantidadEstados = null;
+  mensajeHistorial = "Cargando estados...";
+  actualizarTituloEstados();
+  mostrarHistorial();
+  try {
+    const registros = await conCargaInicial(() => apiRequest(resource + "/" + id + "/estados"));
+    if (!editando || solicitudEditandoId !== id || versionHistorial !== version) return;
+    if (!Array.isArray(registros) || !registros.every(registro =>
+      Number.isSafeInteger(registro?.id) && typeof registro.fecha === "string" &&
+      (typeof registro.estado === "string" || registro.estado === null) && typeof registro.usuario === "string"
+    )) throw new Error("La respuesta del historial de estados no es válida.");
+    historialEstados = registros;
+    cantidadEstados = registros.length;
+    mensajeHistorial = registros.length ? "" : "No hay cambios de estado registrados.";
+    actualizarTituloEstados();
+    mostrarHistorial();
+  } catch (error) {
+    if (!editando || solicitudEditandoId !== id || versionHistorial !== version) return;
+    mensajeHistorial = "No fue posible cargar el historial de estados.";
+    mostrarHistorial();
+    notifications.report(error);
+  }
+}
 
 function opciones() {
   if (!opcionesPromise) {
@@ -37,9 +90,10 @@ function catalogo(nombre) {
 const periodos = catalogo("periodos");
 const prioridades = catalogo("prioridades");
 const motivos = catalogo("motivos");
+const estados = catalogo("estados");
 const profesionales = catalogo("profesionales");
 const tiposIdentificacion = catalogo("tipos_identificacion");
-const catalogos = [periodos, prioridades, motivos, profesionales, tiposIdentificacion];
+const catalogos = [periodos, prioridades, motivos, estados, profesionales, tiposIdentificacion];
 const descripcion = item => item ? item.descripcion + (item.activo ? "" : " (inactivo)") : "";
 const lookup = store => ({ dataSource: store, valueExpr: "id", displayExpr: descripcion });
 const requerido = message => [{ type: "required", message }];
@@ -49,12 +103,19 @@ function limpiarCacheCatalogos() {
   catalogos.forEach(store => store.clearRawDataCache());
 }
 
+function actualizarSolicitudes(component) {
+  limpiarCacheCatalogos();
+  return component.refresh();
+}
+
 function payload(values) {
   const texto = value => typeof value === "string" ? value.trim() || null : value ?? null;
   return {
     periodo_id: values.periodo_id,
     prioridad_id: values.prioridad_id ?? null,
     motivo_id: values.motivo_id ?? null,
+    motivo_descripcion: texto(values.motivo_descripcion),
+    estado_id: values.estado_id ?? null,
     profesional_id: values.profesional_id ?? null,
     nombre_completo: texto(values.nombre_completo),
     tipo_identificacion_id: values.tipo_identificacion_id ?? null,
@@ -96,9 +157,11 @@ async function showDetail() {
               { dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox", editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } },
               field("periodo", "Período"),
               field("prioridad", "Prioridad"),
-              field("motivo", "Motivo de solicitud"),
+              field("estado", "Estado"),
+              field("motivo", "Motivo"),
+              field("motivo_descripcion", "Descripción del motivo", 2),
               field("profesional", "Profesional"),
-              field("tipo_solicitud", "Tipo de solicitud"),
+              field("tipo_solicitud", "Tipo"),
               field("tipo_remision", "Tipo de remisión"),
               field("remitente_nombre", "Remite nombre"),
               field("remitente_cargo", "Remite cargo"),
@@ -129,7 +192,14 @@ async function showDetail() {
 
 export function initSolicitudesGrid() {
   if (grid) return;
-  const edicion = createPersistentGridEditing(notifications, () => ({}), { update: "Solicitud actualizada" });
+  async function actualizar() {
+    try {
+      await actualizarSolicitudes(grid);
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
+  const edicion = createPersistentGridEditing(notifications, () => ({}), { update: "Solicitud actualizada" }, actualizar);
   grid = $("#solicitudes-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
@@ -139,6 +209,7 @@ export function initSolicitudesGrid() {
       edicion.onEditingStart(event);
       limpiarCacheCatalogos();
       solicitudEditandoId = event.data.id;
+      void cargarHistorial(solicitudEditandoId);
       const tipo = (event.data.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
       event.component.option("editing.form.items[1].visible", tipo === "REMISION");
     },
@@ -150,6 +221,7 @@ export function initSolicitudesGrid() {
           event.editorOptions.displayExpr = item => item ? descripcion(item) + (item.is_actual ? " - Actual" : "") : "";
         }
         if (event.dataField === "motivo_id") event.editorOptions.dataSource = motivos;
+        if (event.dataField === "estado_id") event.editorOptions.dataSource = { store: estados, filter: ["activo", "=", true] };
         if (event.dataField === "profesional_id") {
           event.editorOptions.dataSource = profesionales;
           event.editorOptions.displayExpr = item => item ? item.cargo + " - " + descripcion(item) : "";
@@ -160,9 +232,13 @@ export function initSolicitudesGrid() {
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
       load: () => apiRequest(resource),
-      update: (key, values) => apiRequest(resource + "/" + key, {
-        method: "PUT", body: JSON.stringify(payload(values)),
-      }),
+      update: async (key, values) => {
+        const resultado = await apiRequest(resource + "/" + key, {
+          method: "PUT", body: JSON.stringify(payload(values)),
+        });
+        if (editando && solicitudEditandoId === key) void cargarHistorial(key);
+        return resultado;
+      },
     }),
     selection: { mode: "single" },
     columnFixing: { enabled: true },
@@ -172,9 +248,15 @@ export function initSolicitudesGrid() {
     masterDetail: {
       enabled: true,
       template: function (container, options) {
-        $("<strong>").text("Observaciones").appendTo(container);
+        const list = $("<ul>").appendTo(container);
+        const observaciones = $("<li>").appendTo(list);
+        $("<strong>").text("Observaciones").appendTo(observaciones);
         $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
-          .text(options.data.observaciones).appendTo(container);
+          .text(options.data.observaciones).appendTo(observaciones);
+        const motivo = $("<li>").css("margin-top", "12px").appendTo(list);
+        $("<strong>").text("Motivo").appendTo(motivo);
+        $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
+          .text([options.data.motivo, options.data.motivo_descripcion].filter(Boolean).join(" - ")).appendTo(motivo);
       },
     },
     editing: {
@@ -186,9 +268,10 @@ export function initSolicitudesGrid() {
         colCount: 1,
         items: [
           { itemType: "group", colCount: 3, items: [
-            "periodo_id", "prioridad_id", "motivo_id",
+            "periodo_id", "prioridad_id", "estado_id",
             { dataField: "profesional_id", colSpan: 2 },
             { dataField: "tipo_solicitud", editorOptions: { readOnly: true } },
+            "motivo_id", { dataField: "motivo_descripcion", colSpan: 2 },
           ] },
           { itemType: "group", caption: "Remitente", colCount: 2, visible: false, items: [
             { dataField: "tipo_remision", editorOptions: { readOnly: true } },
@@ -201,6 +284,15 @@ export function initSolicitudesGrid() {
             { dataField: "nombre_completo", colSpan: 2 },
             "tipo_identificacion_id", "numero_identificacion", "telefono", "correo",
           ] },
+          { itemType: "group", caption: "Estados", items: [{
+            itemType: "simple",
+            label: { visible: false },
+            template: function (_data, container) {
+              historialContainer = $("<div>", { "aria-live": "polite" }).appendTo(container);
+              actualizarTituloEstados();
+              mostrarHistorial();
+            },
+          }] },
         ],
       },
       popup: {
@@ -215,7 +307,11 @@ export function initSolicitudesGrid() {
           styleGridEditPopupButtons(event.component, grid);
           event.component.option("title", "Modificar solicitud #" + solicitudEditandoId);
         },
-        onHidden: function () { editando = false; },
+        onHidden: function () {
+          editando = false;
+          versionHistorial++;
+          historialContainer = null;
+        },
       },
     },
     searchPanel: { visible: true, placeholder: "Buscar solicitud..." },
@@ -235,10 +331,12 @@ export function initSolicitudesGrid() {
       { dataField: "id", caption: "ID", fixed: true, allowEditing: false },
       { dataField: "fecha", caption: "Fecha", fixed: true, dataType: "datetime", format: "yyyy-MM-dd HH:mm", allowEditing: false },
       { dataField: "periodo_id", caption: "Período", fixed: true, lookup: lookup(periodos), validationRules: requerido("El período es obligatorio.") },
+      { dataField: "estado_id", caption: "Estado", fixed: true, lookup: lookup(estados) },
       { dataField: "prioridad_id", caption: "Prioridad", fixed: true, lookup: lookup(prioridades) },
       { dataField: "profesional_id", caption: "Profesional", lookup: lookup(profesionales), groupIndex: 0 },
-      { dataField: "tipo_solicitud", caption: "Tipo de solicitud", allowEditing: false },
-      { dataField: "motivo_id", caption: "Motivo de solicitud", lookup: lookup(motivos) },
+      { dataField: "tipo_solicitud", caption: "Tipo", allowEditing: false },
+      { dataField: "motivo_id", caption: "Motivo", lookup: lookup(motivos) },
+      { dataField: "motivo_descripcion", caption: "Descripción del motivo", visible: false, showInColumnChooser: false, formItem: { visible: true }, editorOptions: { maxLength: 500 }, validationRules: [{ type: "stringLength", max: 500, message: "La descripción del motivo no puede superar los 500 caracteres." }] },
       { dataField: "tipo_remision", caption: "Tipo de remisión", allowEditing: false },
       { dataField: "remitente_nombre", caption: "Remite nombre", allowEditing: false },
       { dataField: "remitente_cargo", caption: "Remite cargo", allowEditing: false },
@@ -256,14 +354,7 @@ export function initSolicitudesGrid() {
     ],
   }).dxDataGrid("instance");
 
-  addGridAction("#solicitudes-actions", "refresh", "Actualizar", async function () {
-    try {
-      limpiarCacheCatalogos();
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction("#solicitudes-actions", "refresh", "Actualizar", actualizar);
   if (tienePermiso("solicitudes", "modificar")) editButton = addGridAction("#solicitudes-actions", "edit", "Modificar", function () {
     const index = grid.getRowIndexByKey(grid.getSelectedRowKeys()[0]);
     if (index >= 0) grid.editRow(index);

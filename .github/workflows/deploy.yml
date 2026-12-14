@@ -72,5 +72,6 @@ jobs:
             git merge-base --is-ancestor "$target" FETCH_HEAD
             git merge-base --is-ancestor HEAD "$target"
             git merge --ff-only "$target"
+            export SIAP_GIT_BRANCH="$branch"
             docker compose up -d --build --no-deps cul-siap-app
             docker compose ps --status running --services | grep -Fx cul-siap-app

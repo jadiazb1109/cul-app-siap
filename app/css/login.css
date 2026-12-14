@@ -2,9 +2,10 @@
   isolation: isolate;
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 60%) minmax(390px, 40%);
+  grid-template-columns: minmax(0, 3fr) minmax(390px, 2fr);
   align-items: center;
-  gap: 48px;
+  align-content: center;
+  gap: 0 48px;
   width: min(1140px, calc(100% - 48px));
   margin: 0 auto;
   padding: 32px 0;
@@ -83,15 +84,15 @@ body {
 .login-layout::after { right: -360px; top: -300px; }
 
 .login-layout.recuperacion {
-  grid-template-columns: minmax(390px, 40%) minmax(0, 60%);
+  grid-template-columns: minmax(390px, 2fr) minmax(0, 3fr);
 }
-.recuperacion .welcome-panel {
+.login-layout.recuperacion > .welcome-panel {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
   padding: 12px 0 12px 24px;
 }
 .recuperacion .welcome-panel::after { right: auto; left: -24px; }
-.recuperacion .recovery-card { grid-column: 1; grid-row: 1; }
+.recuperacion .recovery-form-container { grid-column: 1; grid-row: 2; }
 .recovery-copy, .recovery-help { line-height: 1.5; text-align: left; }
 .recovery-instructions, .recovery-help { line-height: 1; }
 .recovery-copy { margin: 0 0 16px; }
@@ -102,6 +103,15 @@ body {
 
 .welcome-panel,
 .login-card { position: relative; z-index: 1; }
+
+.login-layout > .welcome-panel { grid-column: 1; grid-row: 2; }
+.login-form-container { position: relative; z-index: 1; grid-column: 2; grid-row: 2; width: 100%; max-width: 456px; }
+.login-layout:not(.solicitud-asesoria) > .public-environment { position: relative; z-index: 1; grid-column: 1 / -1; grid-row: 1; min-width: 0; }
+.public-environment .environment-banner { margin-bottom: 12px; border: 0; }
+.public-environment .environment-banner h2 {
+  position: relative;
+  animation-name: topbar-environment-scroll;
+}
 
 .welcome-panel {
   max-width: 684px;

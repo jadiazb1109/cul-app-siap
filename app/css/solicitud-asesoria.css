@@ -1,10 +1,22 @@
 .login-layout.solicitud-asesoria {
+  position: relative;
   display: block;
   width: 100%;
   margin: 0;
   padding: 0 0 40px;
   overflow: visible;
 }
+
+.solicitud-decor-extra { position: absolute; }
+.solicitud-decor-extra .bg-icon { width: clamp(48px, 5vw, 76px); height: clamp(48px, 5vw, 76px); }
+.solicitud-icon-1 { top: 18%; left: 3%; transform: rotate(-12deg); }
+.solicitud-icon-2 { top: 22%; right: 3%; transform: rotate(10deg); }
+.solicitud-icon-3 { top: 38%; left: 6%; transform: rotate(8deg); }
+.solicitud-icon-4 { top: 42%; right: 6%; transform: rotate(-10deg); }
+.solicitud-icon-5 { top: 60%; left: 3%; transform: rotate(-8deg); }
+.solicitud-icon-6 { top: 64%; right: 3%; transform: rotate(12deg); }
+.solicitud-icon-7 { top: 82%; left: 6%; transform: rotate(10deg); }
+.solicitud-icon-8 { top: 86%; right: 6%; transform: rotate(-8deg); }
 
 .solicitud-asesoria-bar {
   position: relative;
@@ -16,15 +28,32 @@
   justify-content: space-between;
   gap: 20px;
   padding: 10px 24px;
+  background-color: #fff !important;
   border-bottom: 1px solid rgba(224, 227, 232, .9);
 }
 
+.solicitud-asesoria-bar > .theme-tint { display: none; }
+
 .solicitud-asesoria-bar img {
+  flex-shrink: 0;
   width: 180px;
   height: 60px;
   object-fit: contain;
   background: white;
   border-radius: 4px;
+}
+
+.solicitud-asesoria-bar .environment-banner {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent !important;
+  color: #222 !important;
+}
+.solicitud-asesoria-bar .environment-banner h2 {
+  position: relative;
+  animation-name: topbar-environment-scroll;
 }
 
 .solicitud-asesoria-panel {
@@ -140,6 +169,7 @@ body.solicitud-alto-contraste { background: #000; }
   color: #fff !important;
 }
 .solicitud-alto-contraste .solicitud-asesoria-bar { border-bottom-color: #ff941f; }
+.solicitud-alto-contraste .solicitud-asesoria-bar .environment-banner { color: #fff !important; }
 .solicitud-alto-contraste .solicitud-accesibilidad button { border-color: #ff941f; }
 .solicitud-alto-contraste .solicitud-asesoria h1,
 .solicitud-alto-contraste .solicitud-asesoria small,
@@ -213,8 +243,9 @@ body.solicitud-alto-contraste { background: #000; }
 }
 
 @media (max-width: 560px) {
-  .solicitud-asesoria-bar { padding: 10px 16px; }
-  .solicitud-asesoria-bar img { width: 140px; }
+  .solicitud-asesoria-bar { flex-wrap: wrap; gap: 8px 20px; padding: 10px 16px; }
+  .solicitud-asesoria-bar .environment-banner { order: 1; flex: 0 0 100%; }
+  .solicitud-asesoria-bar img { width: 140px; margin-left: auto; }
   .solicitud-asesoria-panel { padding: 24px 18px; }
   .solicitud-asesoria-campos { grid-template-columns: 1fr; }
   .solicitud-asesoria-dos-columnas { grid-column: auto; }

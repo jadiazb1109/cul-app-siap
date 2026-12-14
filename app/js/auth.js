@@ -79,6 +79,7 @@ export function initLogin(onAuthenticated) {
 }
 
 export function showLogin() {
+  document.getElementById("login-environment").append(document.querySelector(".environment-banner"));
   $("#app-view").addClass("hidden");
   $("#recovery-view").addClass("hidden");
   $("#login-view").removeClass("hidden");

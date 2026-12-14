@@ -1,7 +1,10 @@
 services:
   cul-siap-app:
     image: cul-siap-app:0
-    build: .
+    build:
+      context: .
+      args:
+        SIAP_GIT_BRANCH: ${SIAP_GIT_BRANCH:-}
     environment:
       - APP_ENV=${APP_ENV}
       - API_DISPLAY_URL=${API_DISPLAY_URL}

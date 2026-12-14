@@ -60,6 +60,12 @@ const configs = {
     sheet: "Motivos de solicitud",
     fileName: "motivos_solicitud",
   },
+  "estados-solicitud": {
+    singular: "estado de solicitud",
+    plural: "estados de solicitud",
+    sheet: "Estados de solicitud",
+    fileName: "estados_solicitud",
+  },
   poblaciones: {
     singular: "población",
     plural: "poblaciones",
@@ -88,6 +94,13 @@ export function initCatalogoDescripcion(pageId) {
   let detailPopup;
   let detailForm;
   let rolesPermisos;
+  async function actualizar() {
+    try {
+      await grid.refresh();
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
   const roleDetails = pageId === "roles" ? createExpandableGridDetail({
     load: roleId => apiRequest("/admin/roles/" + roleId + "/permisos"),
     itemText: permiso => permiso.codigo + " — " + permiso.descripcion + (permiso.activo ? "" : " (inactivo)"),
@@ -156,7 +169,7 @@ export function initCatalogoDescripcion(pageId) {
     ...createPersistentGridEditing(notifications, () => ({ activo: true }), {
       insert: config.singular.charAt(0).toUpperCase() + config.singular.slice(1) + (config.feminine ? " creada" : " creado"),
       update: config.singular.charAt(0).toUpperCase() + config.singular.slice(1) + (config.feminine ? " actualizada" : " actualizado"),
-    }),
+    }, actualizar),
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
       load: () => apiRequest(resource),
@@ -254,13 +267,7 @@ export function initCatalogoDescripcion(pageId) {
   }).dxDataGrid("instance");
 
   const actions = "#" + pageId + "-actions";
-  addGridAction(actions, "refresh", "Actualizar", async function () {
-    try {
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction(actions, "refresh", "Actualizar", actualizar);
   if (tienePermiso(pageId, "adicionar")) addGridAction(actions, "add", "Adicionar", () => grid.addRow());
   if (tienePermiso(pageId, "modificar")) editButton = addGridAction(actions, "edit", "Modificar", function () {
     const key = grid.getSelectedRowKeys()[0];

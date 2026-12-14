@@ -122,6 +122,7 @@ export function initRecuperacion() {
 }
 
 export function showRecuperacion() {
+  document.getElementById("recovery-environment").append(document.querySelector(".environment-banner"));
   $("#app-view").addClass("hidden");
   $("#login-view").addClass("hidden");
   $("#recovery-view").removeClass("hidden");

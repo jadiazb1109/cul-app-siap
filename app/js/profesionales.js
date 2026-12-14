@@ -26,6 +26,12 @@ const cargos = new DevExpress.data.CustomStore({
   load: () => cargarCatalogo("/admin/profesionales-cargos"),
 });
 
+function actualizarProfesionales(component) {
+  usuarios.clearRawDataCache();
+  cargos.clearRawDataCache();
+  return component.refresh();
+}
+
 function usuarioTexto(usuario) {
   return usuario ? usuario.usuario + " - " + usuario.nombre + " - " + usuario.correo + (usuario.activo ? "" : " (inactivo)") : "";
 }
@@ -96,10 +102,18 @@ async function showDetail() {
 export function initProfesionalesGrid() {
   if (grid) return;
 
+  async function actualizar() {
+    try {
+      await actualizarProfesionales(grid);
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
+
   const edicion = createPersistentGridEditing(notifications, () => ({ activo: true }), {
     insert: "Profesional creado",
     update: "Profesional actualizado",
-  });
+  }, actualizar);
   grid = $("#profesionales-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
@@ -198,15 +212,7 @@ export function initProfesionalesGrid() {
   }).dxDataGrid("instance");
 
   const actions = "#profesionales-actions";
-  addGridAction(actions, "refresh", "Actualizar", async function () {
-    try {
-      usuarios.clearRawDataCache();
-      cargos.clearRawDataCache();
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction(actions, "refresh", "Actualizar", actualizar);
   if (tienePermiso("profesionales", "adicionar")) addGridAction(actions, "add", "Adicionar", () => grid.addRow());
   if (tienePermiso("profesionales", "modificar")) editButton = addGridAction(actions, "edit", "Modificar", function () {
     const index = grid.getRowIndexByKey(grid.getSelectedRowKeys()[0]);
