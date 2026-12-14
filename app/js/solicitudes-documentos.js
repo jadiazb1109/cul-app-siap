@@ -2,7 +2,6 @@ import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
-const resource = "/admin/solicitudes-asesoria";
 const limite = 20 * 1024 * 1024;
 const notifications = createGridNotifications();
 
@@ -64,9 +63,11 @@ export function columnasDocumentos(onVisualizar) {
   ];
 }
 
-export async function abrirDocumentosSolicitud(idSolicitud) {
-  const puedeAgregar = tienePermiso("solicitudes-documentos", "adicionar");
-  const puedeEliminar = tienePermiso("solicitudes-documentos", "eliminar");
+export async function abrirDocumentosSolicitud(idSolicitud, expediente = false) {
+  const resource = expediente ? "/admin/expedientes" : "/admin/solicitudes-asesoria";
+  const permiso = expediente ? "expedientes-documentos" : "solicitudes-documentos";
+  const puedeAgregar = tienePermiso(permiso, "adicionar");
+  const puedeEliminar = tienePermiso(permiso, "eliminar");
   const base = resource + "/" + idSolicitud + "/documentos";
   let documentos;
   let tipos;
@@ -102,7 +103,7 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
   }
   const popup = host.dxPopup({
     ...DEVEXTREME_CONFIG.gridPopup,
-    title: "Documentos de la solicitud # " + idSolicitud,
+    title: `Documentos ${expediente ? "del expediente" : "de la solicitud"} # ${idSolicitud}`,
     width: 900,
     maxWidth: "95vw",
     height: "85vh",
