@@ -4,6 +4,7 @@ import { tienePermiso } from "./permisos.js";
 
 const resource = "/admin/solicitudes-asesoria";
 const notifications = createGridNotifications();
+const mensajeCruceCita = "Ya se tiene una cita agendada para esta solicitud en ese horario.";
 const mensajesValidacion = {
   tipo_id: "Tipo es obligatorio.",
   tipo_contacto_id: "Tipo de contacto es obligatorio.",
@@ -79,6 +80,7 @@ export async function abrirGestionesSolicitud(solicitud) {
   let acordeonCita;
   let mensajeCita;
   let disponibilidad;
+  let disponibilidadProfesional;
   let versionDisponibilidad = 0;
   let esperaDisponibilidad;
   let lista;
@@ -107,27 +109,67 @@ export async function abrirGestionesSolicitud(solicitud) {
     mensajeCita.toggle(sinRegistro);
     formCita.element().toggle(!sinRegistro);
     if (disponibilidad) disponibilidad.toggle(!seleccion && !!agendada);
+    if (disponibilidadProfesional) disponibilidadProfesional.toggle(!seleccion && !!agendada);
   }
 
   function consultarDisponibilidad() {
     const version = ++versionDisponibilidad;
     clearTimeout(esperaDisponibilidad);
-    if (!disponibilidad || !formCita || seleccion || !form.option("formData").agendo_cita) return;
+    if (!disponibilidad || !disponibilidadProfesional || !formCita || seleccion || !form.option("formData").agendo_cita) return;
     const datos = formCita.option("formData");
     const inicio = fechaLocal(datos.fecha_inicio);
     const fin = fechaLocal(datos.fecha_fin);
-    if (!datos.profesional_id || !inicio || !fin || fin <= inicio) {
-      disponibilidad.text("Seleccione profesional y un horario válido para consultar disponibilidad.");
+    if (!inicio || !fin || fin <= inicio) {
+      disponibilidad.text("Seleccione un horario válido para consultar las citas de la solicitud.");
+      disponibilidadProfesional.text("Seleccione un horario válido para consultar la disponibilidad del profesional.");
       return;
     }
     disponibilidad.text("Consultando disponibilidad...");
+    disponibilidadProfesional.text(datos.profesional_id
+      ? "Consultando disponibilidad del profesional..."
+      : "Seleccione un profesional para consultar su disponibilidad.");
     esperaDisponibilidad = setTimeout(async () => {
+      if (datos.profesional_id) {
+        const consultarProfesional = async () => {
+          try {
+            const parametros = new URLSearchParams({
+              profesional_id: String(datos.profesional_id), fecha_inicio: inicio, fecha_fin: fin,
+            });
+            const resultado = await apiRequest(resource + "/gestiones/citas/disponibilidad?" + parametros);
+            if (version !== versionDisponibilidad) return;
+            if (typeof resultado?.disponible !== "boolean" || !Array.isArray(resultado.cruces) ||
+                resultado.disponible !== (resultado.cruces.length === 0) ||
+                !resultado.cruces.every(cruce => Number.isSafeInteger(cruce?.solicitud_id) && typeof cruce?.estado === "string" &&
+                  typeof cruce?.fecha_inicio === "string" && typeof cruce?.fecha_fin === "string")) {
+              throw new Error("La respuesta de disponibilidad del profesional no es válida.");
+            }
+            const detalles = resultado.cruces.map(cruce =>
+              `Solicitud #${cruce.solicitud_id} | Estado: ${cruce.estado} | Inicio: ${cruce.fecha_inicio.replace("T", " ")} | Fin: ${cruce.fecha_fin.replace("T", " ")}`
+            ).join("\n");
+            disponibilidadProfesional.text(resultado.disponible
+              ? "El profesional no tiene otra cita en este horario."
+              : `El profesional tiene otra cita en este horario; puede continuar.\n${detalles}`);
+          } catch (error) {
+            if (version !== versionDisponibilidad) return;
+            disponibilidadProfesional.text("No fue posible consultar la disponibilidad del profesional.");
+            notifications.report(error);
+          }
+        };
+        void consultarProfesional();
+      }
       try {
-        const parametros = new URLSearchParams({ profesional_id: String(datos.profesional_id), fecha_inicio: inicio, fecha_fin: fin });
-        const resultado = await apiRequest(resource + "/gestiones/citas/disponibilidad?" + parametros);
+        const parametros = new URLSearchParams({ fecha_inicio: inicio, fecha_fin: fin });
+        const resultado = await apiRequest(base + "/citas/disponibilidad?" + parametros);
         if (version !== versionDisponibilidad) return;
-        if (typeof resultado?.disponible !== "boolean") throw new Error("La respuesta de disponibilidad no es válida.");
-        disponibilidad.text(resultado.disponible ? "Profesional disponible en este horario." : "El profesional tiene otra cita en este horario; puede continuar.");
+        if (typeof resultado?.disponible !== "boolean" || !Array.isArray(resultado.cruces) ||
+            resultado.disponible !== (resultado.cruces.length === 0) ||
+            !resultado.cruces.every(cruce => typeof cruce?.fecha_inicio === "string" && typeof cruce?.fecha_fin === "string")) {
+          throw new Error("La respuesta de disponibilidad no es válida.");
+        }
+        const horarios = resultado.cruces.map(cruce =>
+          `Inicio: ${cruce.fecha_inicio.replace("T", " ")}; fin: ${cruce.fecha_fin.replace("T", " ")}`
+        ).join(" | ");
+        disponibilidad.text(resultado.disponible ? "La solicitud no tiene otra cita en este horario." : `${mensajeCruceCita} ${horarios}`);
       } catch (error) {
         if (version !== versionDisponibilidad) return;
         disponibilidad.text("No fue posible consultar la disponibilidad.");
@@ -290,6 +332,8 @@ export async function abrirGestionesSolicitud(solicitud) {
             ],
           }).dxForm("instance");
           disponibilidad = $("<div>", { "aria-live": "polite" }).css("margin-top", "8px").appendTo(element);
+          disponibilidadProfesional = $("<div>", { "aria-live": "polite" })
+            .css({ marginTop: "4px", whiteSpace: "pre-line", overflowWrap: "anywhere" }).appendTo(element);
         },
         onSelectionChanged: () => scroll.update().catch(error => notifications.report(error)),
       }).hide();
@@ -380,7 +424,9 @@ export async function abrirGestionesSolicitud(solicitud) {
               }
             });
           } catch (error) {
-            notifications.error("No fue posible confirmar el guardado. Verifique la lista antes de intentar nuevamente: " + error.message);
+            notifications.error(error.message.startsWith(mensajeCruceCita)
+              ? error.message
+              : "No fue posible confirmar el guardado. Verifique la lista antes de intentar nuevamente: " + error.message);
           } finally {
             ocupada = false;
             actualizarAcciones();
@@ -398,7 +444,7 @@ export async function abrirGestionesSolicitud(solicitud) {
           if (ocupada || !seleccion || !seleccion.activo) return;
           const registro = seleccion;
           try {
-            const mensaje = registro.cita_activa
+            const mensaje = registro.cita_activa && registro.cita_es_origen
               ? "Esta gestión tiene una cita activa que también se desactivará. ¿Desea continuar?"
               : "¿Desea eliminar esta gestión?";
             const confirmar = await DevExpress.ui.dialog.confirm(mensaje, "Confirmar eliminación");

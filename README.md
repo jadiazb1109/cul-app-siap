@@ -188,6 +188,39 @@ El selector de estado ofrece estados activos y conserva el valor histórico si
 se desactiva posteriormente. El modal de modificación muestra una línea de
 tiempo de cambios de estado con fecha y usuario. La consulta muestra el
 contenido en las pestañas Solicitud, Documentos, Gestiones y Citas.
+En Asesoría > Profesional, Agenda y Solicitudes muestran únicamente los
+registros activos asignados al profesional de la sesión. El acceso a estas
+páginas no requiere permisos adicionales; las acciones de Solicitudes
+conservan sus permisos habituales. Si el usuario no tiene un profesional
+activo asociado, se informa el motivo. Expedientes y Sesiones CSP están
+pendientes de integración.
+Agenda permite alternar entre la grid y un calendario de citas con vistas de
+día, semana, semana laboral y mes. Inicialmente se muestra el calendario semanal.
+Asesoría > Agenda ofrece estas mismas vistas para las citas del período y
+profesional seleccionados. El período actual se selecciona inicialmente y es
+necesario escoger un profesional y pulsar Aplicar filtros; los cambios en los
+selectores no se aplican hasta pulsar el botón. El acceso requiere
+`solicitudes_citas:ver` y las acciones conservan sus permisos de citas.
+El calendario de esta agenda se posiciona en la hora actual en las vistas con
+horario. Al aplicar los filtros vuelve a la fecha y hora actuales.
+Las citas comparten color según su prioridad;
+ambas vistas se actualizan con el botón Actualizar.
+La grid incluye el tipo y número de identificación del solicitante.
+Al pulsar el tooltip de una cita se abre un modal con sus datos en solo lectura
+y la línea de tiempo de sus cambios de estado y horario.
+Con `solicitudes_citas:consultar`, el botón Consultar abre ese mismo modal para
+la cita seleccionada en la grid o el calendario. Con `solicitudes_citas:exportar`,
+el botón Exportar descarga en Excel los datos de la grid de la agenda.
+Con `solicitudes_citas:gestion`, al seleccionar una cita en la grid o el
+calendario se pueden modificar sus datos y adicionar una gestión en una sola
+operación. Las fechas solo se editan al marcar «Reprogramar» y las observaciones
+son de solo lectura. La gestión registra el período actual, tipo, contacto,
+resultado, medio y detalle; queda vinculada a la cita y visible en la solicitud.
+El historial conserva los seguimientos anteriores. Este permiso es independiente
+de los permisos de gestiones de la solicitud.
+La grid Gestiones muestra la gestión original y las vinculadas a la cita,
+incluidas las desactivadas y los seguimientos anteriores. Al seleccionar una
+fila se consultan sus datos y el botón Limpiar restablece el formulario.
 Solicitud incluye el historial de estados. Documentos permite visualizar o
 descargar los archivos. Al seleccionar una gestión o cita se muestran sus datos
 en solo lectura debajo de la grid; el detalle de gestión muestra el texto antes
@@ -209,8 +242,11 @@ adicionar muestra la hora del equipo y, al consultar, la fecha guardada. La base
 de datos asigna automáticamente `fecha` y `created_at` al guardar; la fecha se
 muestra también en la grid. El usuario se toma de
 la sesión. Al marcar «Agendó cita» se completan prioridad, horario,
-profesional, estado y observaciones en el acordeón de la cita. La disponibilidad
-del profesional es informativa y permite guardar aun si existe un cruce.
+profesional, estado y observaciones en el acordeón de la cita. Se informa y se
+impide el cruce con otra cita activa de la misma solicitud, mostrando su horario; un profesional
+puede tener citas simultáneas de distintas solicitudes y su disponibilidad se
+muestra de forma informativa, sin bloquear el registro. Si hay cruces, se
+muestran solicitud, estado, inicio y fin de cada cita.
 La cita nueva propone como inicio la fecha y hora actuales, y como fin
 30 minutos después; al cambiar el inicio, el fin vuelve a ajustarse a
 30 minutos después. Ambos valores se pueden modificar. Al volver a marcar
