@@ -1,6 +1,9 @@
 @media (prefers-reduced-motion: reduce) {
   .environment-banner { overflow-x: auto; }
   .environment-banner h2 { animation: none; }
+  .topbar-environment .environment-banner h2,
+  .public-environment .environment-banner h2,
+  .solicitud-asesoria-bar .environment-banner h2 { animation: none; left: 0; transform: none; }
   .inicio-feature, .inicio-feature-icon { transition: none; }
   .inicio-feature:hover, .inicio-feature:hover .inicio-feature-icon { transform: none; }
 }
@@ -11,6 +14,8 @@
   .welcome-panel { display: none; }
   .welcome-panel { justify-self: center; }
   .login-card { justify-self: center; }
+  .login-form-container { grid-column: 1; justify-self: center; }
+  .login-layout:not(.solicitud-asesoria) > .public-environment { width: 100%; max-width: 456px; justify-self: center; }
   .welcome-brand h1 { font-size: 26px; }
   .app-shell { grid-template-columns: 1fr; }
   .sidebar { position: fixed; left: -280px; width: 280px; visibility: hidden; transition: left .2s; }
@@ -34,7 +39,10 @@
   .login-options .forgot { width: 100%; margin: 8px 0 0; }
   .login-card { padding: 24px 18px; }
   .profile div:last-child { display: none; }
-  .topbar { padding: 0 16px; }
+  .topbar { height: auto; min-height: 76px; flex-wrap: wrap; padding: 14px 16px; }
+  .topbar-environment { order: 1; flex: 0 0 100%; margin: 0; }
+  .topbar-environment .environment-banner { padding-top: 8px; }
+  .topbar-identity { flex: 1 1 0; margin-right: 12px; }
   .topbar-logo { width: 92px; }
   .topbar-logo img { width: 92px; }
 }

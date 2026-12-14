@@ -73,6 +73,35 @@
 .grid-edit-popup .dx-invalid-message { display: none; }
 .grid-edit-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 .solicitudes-edit-popup .dx-popup-content { overflow-y: auto; overscroll-behavior: contain; }
+.solicitudes-estados-timeline {
+  display: flex;
+  overflow-x: auto;
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+}
+.solicitudes-estados-timeline li {
+  position: relative;
+  flex: 0 0 180px;
+  min-width: 0;
+  padding: 16px 16px 0 0;
+  border-top: 2px solid currentColor;
+  overflow-wrap: anywhere;
+}
+.solicitudes-estados-timeline li::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+.solicitudes-estados-timeline strong,
+.solicitudes-estados-timeline span { display: block; }
+.solicitudes-estados-timeline strong { font-size: 1rem; }
+.solicitudes-estados-timeline span { margin-top: 4px; font-size: .8rem; }
 .documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
 .documentos-campos .dx-invalid-message { display: none; }
 .documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }

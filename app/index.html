@@ -75,9 +75,9 @@
     </div>
     <div class="cul-label" id="mensaje-carga">Sintonizando tu espacio...</div>
   </div>
-  <header class="environment-banner hidden dx-theme-background-color dx-theme-text-color" tabindex="0" aria-label="Información del ambiente y de la API">
+  <div class="environment-banner hidden dx-theme-background-color dx-theme-text-color" role="region" tabindex="0" aria-label="Información del ambiente y de la API">
     <h2 id="environment-info"></h2>
-  </header>
+  </div>
   <div id="login-container" class="dx-theme-background-color"></div>
   <div id="recovery-container" class="dx-theme-background-color"></div>
   <div id="solicitud-asesoria-container"></div>
@@ -127,6 +127,7 @@
   <script src="https://cdn.jsdelivr.net/npm/devextreme-exceljs-fork@4.4.1/dist/dx-exceljs-fork.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <script src="/siap/config.js"></script>
+  <script src="/siap/branch.js" onerror="informarErrorCarga()"></script>
   <script type="module" src="/siap/js/main.js" onerror="informarErrorCarga()"></script>
 </body>
 </html>

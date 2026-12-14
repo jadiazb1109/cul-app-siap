@@ -20,6 +20,7 @@ const paginas = {
   profesionales: [15, "profesionales", true],
   "tipos-documento": [16, "tipos_documentos"],
   "motivos-solicitud": [17, "motivos_solicitud"],
+  "estados-solicitud": [18, "estados_solicitud", true],
 };
 
 let contexto;

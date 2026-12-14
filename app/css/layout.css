@@ -33,14 +33,14 @@
 .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 2px 8px 16px; }
 .sidebar-brand strong, .sidebar-brand span { display: block; }
 .sidebar-brand span { margin-top: 2px; color: #b8c4d7; font-size: 12px; }
-#main-menu { flex: 1; min-height: 0; overflow-y: auto; }
-#main-menu,
-#main-menu .dx-treeview,
-#main-menu .dx-scrollable-container {
-  width: 100%;
-  min-width: 252px;
-  overflow-x: visible;
+.sidebar-menu-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+#main-menu { width: 100%; }
 #main-menu .dx-treeview-node.dx-state-selected > .dx-treeview-item,
 #personalizacion-menu .dx-treeview-node.dx-state-selected > .dx-treeview-item {
   background-color: transparent;
@@ -108,6 +108,17 @@
   padding: 0 28px;
 }
 
+.topbar-environment { flex: 1 1 0; min-width: 0; margin: 0 24px; }
+.topbar-environment .environment-banner { padding: 0; border: 0; }
+.topbar-environment .environment-banner h2 {
+  position: relative;
+  animation-name: topbar-environment-scroll;
+}
+@keyframes topbar-environment-scroll {
+  from { left: 100%; transform: translateX(0); }
+  to { left: 0; transform: translateX(-100%); }
+}
+
 .topbar-title { margin: 0; font-size: 18px; font-weight: 700; }
 .profile-avatar {
   width: 48px;
@@ -122,6 +133,7 @@
 }
 .sidebar-profile {
   display: flex;
+  flex: 0 0 76px;
   align-items: center;
   gap: 10px;
   height: 76px;

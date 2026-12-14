@@ -66,6 +66,14 @@ async function showDetail() {
 export function initTiposIdentificacionGrid() {
   if (grid) return;
 
+  async function actualizar() {
+    try {
+      await grid.refresh();
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
+
   grid = $("#tipos-identificacion-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
@@ -73,7 +81,7 @@ export function initTiposIdentificacionGrid() {
     ...createPersistentGridEditing(notifications, () => ({ activo: true }), {
       insert: "Tipo de identificación creado",
       update: "Tipo de identificación actualizado",
-    }),
+    }, actualizar),
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
       load: () => apiRequest(resource),
@@ -161,13 +169,7 @@ export function initTiposIdentificacionGrid() {
   }).dxDataGrid("instance");
 
   const actions = "#tipos-identificacion-actions";
-  addGridAction(actions, "refresh", "Actualizar", async function () {
-    try {
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction(actions, "refresh", "Actualizar", actualizar);
   if (tienePermiso("tipos-identificacion", "adicionar")) addGridAction(actions, "add", "Adicionar", () => grid.addRow());
   if (tienePermiso("tipos-identificacion", "modificar")) editButton = addGridAction(actions, "edit", "Modificar", function () {
     const key = grid.getSelectedRowKeys()[0];

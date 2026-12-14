@@ -1,5 +1,9 @@
 FROM nginx:1.27-alpine
 
+ARG SIAP_GIT_BRANCH
+RUN test -n "$SIAP_GIT_BRANCH" || { echo "Indique SIAP_GIT_BRANCH con la rama del repositorio antes de construir." >&2; exit 1; }; \
+    printf 'window.SIAP_GIT_BRANCH_BASE64 = "%s";\n' "$(printf '%s' "$SIAP_GIT_BRANCH" | base64 | tr -d '\n')" > /usr/share/nginx/html/branch.js
+
 ENV NGINX_ENVSUBST_OUTPUT_DIR=/usr/share/nginx/html
 COPY nginx.conf /etc/nginx/default.conf.template
 COPY --chmod=755 render-nginx.sh /docker-entrypoint.d/19-render-nginx.sh

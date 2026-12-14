@@ -16,6 +16,7 @@ docker compose up --build
 
 ```powershell
 cd C:\xampp\htdocs\cul\siap_v3\cul-app-siap-local
+$env:SIAP_GIT_BRANCH = git branch --show-current
 docker compose up --build -d
 ```
 
@@ -62,7 +63,11 @@ registrado y, con él, establecer una nueva contraseña. El código vence en
 ## Configuración del entorno
 
 El `.env` de la aplicación permite identificar el ambiente y la API configurada
-en el encabezado. El encabezado se oculta cuando `APP_ENV` es `PROD`.
+en el encabezado. También se muestra la rama de la aplicación utilizada al
+construir la imagen. El encabezado se oculta cuando `APP_ENV` es `PROD`.
+Antes de cada construcción, actualice `SIAP_GIT_BRANCH` desde el repositorio,
+como en los comandos siguientes; la construcción falla si no se proporciona.
+En GitHub Actions se establece automáticamente.
 
 ```dotenv
 APP_PORT=8081
@@ -79,6 +84,7 @@ establezca `API_PORT=3101` en el `.env` de la aplicación.
 Cambie las variables según el ambiente y reconstruya:
 
 ```powershell
+$env:SIAP_GIT_BRANCH = git branch --show-current
 docker compose up --build -d
 ```
 
@@ -108,6 +114,7 @@ Reinicie Apache y abra `http://localhost/siap/`.
 El contenedor también puede reconstruirse sin reiniciar la API:
 
 ```powershell
+$env:SIAP_GIT_BRANCH = git branch --show-current
 docker compose up --build -d
 ```
 
@@ -159,22 +166,27 @@ seleccione un registro y pulse Consultar. La API comprueba los permisos
 
 El menú y las acciones usan la unión de permisos activos de los roles activos
 del usuario. Las páginas sin permisos configurados quedan visibles, salvo
-Profesionales, que requiere configurar permisos; si hay
+Profesionales y Estados de solicitud, que requieren configurar permisos; si hay
 permisos configurados, cada acción requiere su código. Actualizar no tiene un
 permiso independiente. Los cambios se reflejan en la interfaz al recargar,
 aunque la API los aplica en cada solicitud. La exportación se realiza en el
 navegador y sus datos ya están visibles en la tabla.
+Después de agregar o modificar datos, al cerrar el modal se ejecuta la misma
+acción de Actualizar de la grid principal.
 
 ## Solicitudes de asesoría
 
 En Asesoría > Solicitudes se puede actualizar, modificar, consultar y exportar.
-Las observaciones se muestran al desplegar la fila; las aceptaciones se
+Las observaciones y el motivo con su descripción se muestran al desplegar la fila; las aceptaciones se
 consultan en el detalle de la solicitud. Las columnas se ajustan a su contenido.
 Las columnas desde ID hasta Prioridad permanecen fijas a la izquierda.
 Las solicitudes se agrupan inicialmente por profesional y muestran su cantidad
 en cada grupo, incluyendo las que aún no tienen profesional asignado.
-La modificación permite cambiar la asignación de período, prioridad y
-motivo, el profesional y los datos personales del solicitante. La consulta muestra el
+La modificación permite cambiar la asignación de período, prioridad, estado y
+motivo, la descripción del motivo, el profesional y los datos personales del solicitante.
+El selector de estado ofrece estados activos y conserva el valor histórico si
+se desactiva posteriormente. El modal de modificación muestra una línea de
+tiempo de cambios de estado con fecha y usuario. La consulta muestra el
 contenido completo. Los catálogos conservan las opciones inactivas para
 visualizar relaciones históricas. La página 11 usa `solicitudes_asesoria:ver`,
 `solicitudes_asesoria:modificar`, `solicitudes_asesoria:consultar` y `solicitudes_asesoria:exportar`; los
@@ -189,6 +201,15 @@ una solicitud; las solicitudes previas pueden permanecer sin motivo.
 El modal de modificación recarga los motivos para mostrar los cambios recientes
 del catálogo.
 El selector de profesional muestra el cargo seguido del nombre.
+
+## Estados de solicitud
+
+En Administración > Estados de solicitud se puede actualizar, adicionar,
+modificar, consultar y exportar el catálogo. La página 18 requiere el permiso
+`estados_solicitud:ver` y, para cada acción, su permiso correspondiente:
+`estados_solicitud:adicionar`, `estados_solicitud:modificar`,
+`estados_solicitud:consultar` o `estados_solicitud:exportar`. La migración no
+asigna permisos a roles. El catálogo no cambia los estados de las solicitudes.
 
 ## Profesionales
 

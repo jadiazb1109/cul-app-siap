@@ -89,6 +89,14 @@ async function showDetail() {
 export function initUsuariosGrid() {
   if (grid) return;
 
+  async function actualizar() {
+    try {
+      await grid.refresh();
+    } catch (error) {
+      notifications.report(error);
+    }
+  }
+
   const userRolesDetail = createExpandableGridDetail({
     load: userId => apiRequest(resource + "/" + userId + "/roles"),
     itemText: rol => rol.descripcion + (rol.activo ? "" : " (inactivo)"),
@@ -108,7 +116,7 @@ export function initUsuariosGrid() {
       warning: (type, result) => type === "insert" && result?.correo_enviado !== true
         ? "El usuario se creó, pero no se pudo enviar el correo. No podrá ingresar hasta que se restablezca su contraseña."
         : null,
-    }),
+    }, actualizar),
     ...userRolesDetail.options,
     onEditorPreparing: prepareModalGridEditor,
     dataSource: new DevExpress.data.CustomStore({
@@ -200,13 +208,7 @@ export function initUsuariosGrid() {
   }).dxDataGrid("instance");
 
   const actions = "#usuarios-actions";
-  addGridAction(actions, "refresh", "Actualizar", async function () {
-    try {
-      await grid.refresh();
-    } catch (error) {
-      notifications.report(error);
-    }
-  });
+  addGridAction(actions, "refresh", "Actualizar", actualizar);
   if (tienePermiso("usuarios", "adicionar")) addGridAction(actions, "add", "Adicionar", () => grid.addRow());
   if (tienePermiso("usuarios", "modificar")) editButton = addGridAction(actions, "edit", "Modificar", function () {
     const index = grid.getRowIndexByKey(grid.getSelectedRowKeys()[0]);

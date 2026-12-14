@@ -14,9 +14,16 @@ function showEnvironment() {
   const environment = config.environment || "No configurado";
   if (environment.trim().toUpperCase() === "PROD") return;
 
+  if (!window.SIAP_GIT_BRANCH_BASE64) {
+    throw new Error("No fue posible obtener la rama del repositorio de la aplicación.");
+  }
+  const branch = new TextDecoder().decode(Uint8Array.from(
+    atob(window.SIAP_GIT_BRANCH_BASE64), character => character.charCodeAt(0)
+  ));
   document.getElementById("environment-info").textContent =
     "Ambiente: " + environment +
-    " | API configurada: " + (config.apiDisplayUrl || "No configurada");
+    " | API configurada: " + (config.apiDisplayUrl || "No configurada") +
+    " | Rama app: " + branch;
   document.querySelector(".environment-banner").classList.remove("hidden");
 }
 
@@ -64,6 +71,7 @@ async function loadApplicationHtml() {
     "prioridades",
     "cargos",
     "motivos-solicitud",
+    "estados-solicitud",
     "solicitudes",
     "expedientes",
   ];
@@ -99,6 +107,7 @@ async function showApp() {
     notify("No fue posible consultar el cargo del usuario: " + error.message, "error");
   }
 
+  document.getElementById("topbar-environment").append(document.querySelector(".environment-banner"));
   $("#login-view").addClass("hidden");
   $("#app-view").removeClass("hidden");
   $(".profile-name").text(nombre);
@@ -152,6 +161,7 @@ $(function () {
     const isRootRoute = rutaActual === "/" || /^\/siap\/?$/.test(rutaActual);
 
     if (isSolicitudRoute) {
+      document.getElementById("solicitud-iniciar-sesion").after(document.querySelector(".environment-banner"));
       $("#login-view").addClass("hidden");
       $("#solicitud-asesoria-view").removeClass("hidden");
       await initSolicitudAsesoria();
