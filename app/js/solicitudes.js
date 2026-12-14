@@ -1,7 +1,8 @@
 import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
-import { abrirDocumentosSolicitud } from "./solicitudes-documentos.js";
+import { abrirDocumentosSolicitud, columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
+import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
 
 const resource = "/admin/solicitudes-asesoria";
 const notifications = createGridNotifications();
@@ -9,11 +10,12 @@ let grid;
 let editButton;
 let detailButton;
 let documentosButton;
-let detailPopup;
-let detailForm;
+let gestionesButton;
 let opcionesPromise;
 let solicitudEditandoId;
 let editando = false;
+let categoriaEditando;
+let asignacionesOriginales;
 let historialContainer;
 let historialEstados = [];
 let cantidadEstados = null;
@@ -26,20 +28,35 @@ function actualizarTituloEstados() {
   historialContainer.closest(".dx-form-group").children(".dx-form-group-caption").text(titulo);
 }
 
-function mostrarHistorial() {
-  if (!historialContainer) return;
-  historialContainer.empty();
-  if (mensajeHistorial) {
-    $("<div>").text(mensajeHistorial).appendTo(historialContainer);
+function renderizarHistorial(container, registros, mensaje, mostrarHorario = false) {
+  container.empty();
+  if (mensaje) {
+    $("<div>").text(mensaje).appendTo(container);
     return;
   }
-  const lista = $("<ol>", { class: "solicitudes-estados-timeline", tabindex: 0, "aria-label": "Historial de estados" }).appendTo(historialContainer);
-  historialEstados.forEach(registro => {
+  const lista = $("<ol>", { class: "solicitudes-estados-timeline", tabindex: 0, "aria-label": "Historial de estados" }).appendTo(container);
+  registros.forEach(registro => {
     const item = $("<li>").appendTo(lista);
     $("<strong>").text(registro.estado ?? "Sin estado").appendTo(item);
     $("<span>").text(registro.fecha).appendTo(item);
     $("<span>").text(registro.usuario).appendTo(item);
+    if (mostrarHorario) {
+      $("<span>").text("Inicio: " + registro.fecha_inicio).appendTo(item);
+      $("<span>").text("Fin: " + registro.fecha_fin).appendTo(item);
+    }
   });
+}
+
+function mostrarHistorial() {
+  if (historialContainer) renderizarHistorial(historialContainer, historialEstados, mensajeHistorial);
+}
+
+function validarHistorial(registros) {
+  if (!Array.isArray(registros) || !registros.every(registro =>
+    Number.isSafeInteger(registro?.id) && typeof registro.fecha === "string" &&
+    (typeof registro.estado === "string" || registro.estado === null) && typeof registro.usuario === "string"
+  )) throw new Error("La respuesta del historial de estados no es válida.");
+  return registros;
 }
 
 async function cargarHistorial(id) {
@@ -49,12 +66,8 @@ async function cargarHistorial(id) {
   actualizarTituloEstados();
   mostrarHistorial();
   try {
-    const registros = await conCargaInicial(() => apiRequest(resource + "/" + id + "/estados"));
+    const registros = validarHistorial(await conCargaInicial(() => apiRequest(resource + "/" + id + "/estados")));
     if (!editando || solicitudEditandoId !== id || versionHistorial !== version) return;
-    if (!Array.isArray(registros) || !registros.every(registro =>
-      Number.isSafeInteger(registro?.id) && typeof registro.fecha === "string" &&
-      (typeof registro.estado === "string" || registro.estado === null) && typeof registro.usuario === "string"
-    )) throw new Error("La respuesta del historial de estados no es válida.");
     historialEstados = registros;
     cantidadEstados = registros.length;
     mensajeHistorial = registros.length ? "" : "No hay cambios de estado registrados.";
@@ -93,7 +106,10 @@ const motivos = catalogo("motivos");
 const estados = catalogo("estados");
 const profesionales = catalogo("profesionales");
 const tiposIdentificacion = catalogo("tipos_identificacion");
-const catalogos = [periodos, prioridades, motivos, estados, profesionales, tiposIdentificacion];
+const poblaciones = catalogo("poblaciones");
+const programas = catalogo("programas");
+const departamentos = catalogo("departamentos");
+const catalogos = [periodos, prioridades, motivos, estados, profesionales, tiposIdentificacion, poblaciones, programas, departamentos];
 const descripcion = item => item ? item.descripcion + (item.activo ? "" : " (inactivo)") : "";
 const lookup = store => ({ dataSource: store, valueExpr: "id", displayExpr: descripcion });
 const requerido = message => [{ type: "required", message }];
@@ -117,6 +133,9 @@ function payload(values) {
     motivo_descripcion: texto(values.motivo_descripcion),
     estado_id: values.estado_id ?? null,
     profesional_id: values.profesional_id ?? null,
+    poblacion_id: values.poblacion_id,
+    programa_id: values.programa_id ?? null,
+    departamento_id: values.departamento_id ?? null,
     nombre_completo: texto(values.nombre_completo),
     tipo_identificacion_id: values.tipo_identificacion_id ?? null,
     numero_identificacion: texto(values.numero_identificacion),
@@ -131,58 +150,284 @@ async function showDetail() {
   detailButton.option("disabled", true);
   try {
     const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
-    if (!detailPopup) {
-      const field = (dataField, text, colSpan = 1) => ({
-        dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
-      });
-      detailPopup = $("<div>").appendTo("body").dxPopup({
-        ...DEVEXTREME_CONFIG.gridPopup,
-        title: "Consultar solicitud",
-        width: 850,
-        maxWidth: "95vw",
-        height: "85vh",
-        dragEnabled: false,
-        wrapperAttr: { class: "grid-detail-popup" },
-        toolbarItems: [{
-          widget: "dxButton", toolbar: "bottom", location: "after",
-          options: { ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cerrar", onClick: () => detailPopup.hide() },
-        }],
-        contentTemplate: function (content) {
-          const scroll = $("<div>").appendTo(content).dxScrollView({ height: "100%" }).dxScrollView("instance");
-          detailForm = $("<div>").appendTo(scroll.content()).dxForm({
-            ...DEVEXTREME_CONFIG.modalForm,
-            readOnly: true,
-            colCount: 2,
-            items: [
-              { dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox", editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } },
-              field("periodo", "Período"),
-              field("prioridad", "Prioridad"),
-              field("estado", "Estado"),
-              field("motivo", "Motivo"),
-              field("motivo_descripcion", "Descripción del motivo", 2),
-              field("profesional", "Profesional"),
-              field("tipo_solicitud", "Tipo"),
-              field("tipo_remision", "Tipo de remisión"),
-              field("remitente_nombre", "Remite nombre"),
-              field("remitente_cargo", "Remite cargo"),
-              field("remitente_telefono", "Remite teléfono"),
-              field("remitente_correo", "Remite correo"),
-              field("poblacion", "Población"),
-              field("programa", "Programa"),
-              field("departamento", "Departamento"),
-              field("nombre_completo", "Nombre completo", 2),
-              field("tipo_identificacion", "Tipo de identificación"),
-              field("numero_identificacion", "Cédula"),
-              field("telefono", "Teléfono"),
-              field("correo", "Correo electrónico"),
-              { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", editorOptions: { height: 110 }, colSpan: 2 },
-            ],
-          }).dxForm("instance");
-        },
-      }).dxPopup("instance");
+    const field = (dataField, text, colSpan = 1) => ({
+      dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
+    });
+    const fecha = (dataField, caption) => ({ dataField, caption, dataType: "datetime", format: "yyyy-MM-dd HH:mm" });
+    const esRemision = (row.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "REMISION";
+    const puedeVerDocumentos = tienePermiso("solicitudes-documentos", "ver");
+    const puedeVerGestiones = tienePermiso("solicitudes-gestiones", "ver");
+    const host = $("<div>").appendTo("body");
+    let cerrado = false;
+    let gestionesPromise;
+    let viendoDocumento = false;
+    const grids = new Map();
+    function cargarGestiones() {
+      if (!gestionesPromise) {
+        gestionesPromise = apiRequest(resource + "/" + key + "/gestiones").then(datos => {
+          if (!Array.isArray(datos)) throw new Error("La respuesta de seguimiento no es válida.");
+          return datos;
+        }).catch(error => {
+          gestionesPromise = null;
+          throw error;
+        });
+      }
+      return gestionesPromise;
     }
+    const tabs = [
+      { title: "Solicitud", icon: "detailslayout", tipo: "solicitud" },
+      { title: "Documentos", icon: "attach", tipo: "documentos" },
+      { title: "Gestiones", icon: "comment", tipo: "seguimiento" },
+      { title: "Citas", icon: "event", tipo: "citas" },
+    ];
+    const detailPopup = host.dxPopup({
+      ...DEVEXTREME_CONFIG.gridPopup,
+      title: "Consultar solicitud #" + key,
+      width: 850,
+      maxWidth: "95vw",
+      height: "85vh",
+      dragEnabled: false,
+      wrapperAttr: { class: "grid-detail-popup" },
+      toolbarItems: [{
+        widget: "dxButton", toolbar: "bottom", location: "after",
+        options: { ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cerrar", onClick: () => detailPopup.hide() },
+      }],
+      onHidden: event => { cerrado = true; event.component.dispose(); host.remove(); },
+      contentTemplate: function (content) {
+        $("<div>").appendTo(content).dxTabPanel({
+          items: tabs,
+          tabsPosition: "top",
+          iconPosition: "start",
+          height: "100%",
+          deferRendering: true,
+          animationEnabled: false,
+          onSelectionChanged: function (event) {
+            const tipo = event.addedItems[0]?.tipo;
+            setTimeout(() => {
+              const lista = grids.get(tipo);
+              if (!cerrado && lista) lista.updateDimensions().catch(error => notifications.report(error));
+            }, 0);
+          },
+          itemTemplate: function (item, _index, element) {
+            const scroll = $("<div>").appendTo(element).dxScrollView({ height: "100%" }).dxScrollView("instance");
+            const container = $("<div>", { class: "solicitudes-consulta-tab-content" }).appendTo(scroll.content());
+            if (item.tipo === "solicitud") {
+              $("<div>").appendTo(container).dxForm({
+                ...DEVEXTREME_CONFIG.modalForm,
+                formData: row,
+                readOnly: true,
+                colCount: 1,
+                items: [
+                  { itemType: "group", colCount: 3, items: [
+                    field("periodo", "Período"), field("prioridad", "Prioridad"), field("estado", "Estado"),
+                    field("motivo", "Motivo"), field("motivo_descripcion", "Descripción del motivo", 2),
+                    field("tipo_solicitud", "Tipo"), field("profesional", "Profesional", 2),
+                  ] },
+                  { itemType: "group", caption: "Remitente", colCount: 2, visible: esRemision, items: [
+                    field("tipo_remision", "Tipo de remisión"), field("remitente_nombre", "Remite nombre"),
+                    field("remitente_cargo", "Remite cargo"), field("remitente_telefono", "Remite teléfono"),
+                    field("remitente_correo", "Remite correo"),
+                  ] },
+                  { itemType: "group", caption: "Solicitante", colCount: 6, items: [
+                    field("poblacion", "Población", 2),
+                    { ...field("programa", "Programa", 4), visible: row.poblacion_categoria === "PROGRAMA" },
+                    { ...field("departamento", "Departamento", 4), visible: row.poblacion_categoria === "DEPARTAMENTO" },
+                    field("nombre_completo", "Nombre completo", 6),
+                    field("tipo_identificacion", "Tipo de identificación", 3), field("numero_identificacion", "Cédula", 3),
+                    field("telefono", "Teléfono", 3), field("correo", "Correo electrónico", 3),
+                  ] },
+                  { dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox", editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } },
+                  { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", editorOptions: { height: 110 } },
+                  { itemType: "group", caption: "Estados", items: [{
+                    itemType: "simple",
+                    label: { visible: false },
+                    template: function (_data, target) {
+                      const historial = $("<div>", { "aria-live": "polite" }).appendTo(target);
+                      renderizarHistorial(historial, [], "Cargando estados...");
+                      apiRequest(resource + "/" + key + "/estados").then(validarHistorial).then(registros => {
+                        if (cerrado) return;
+                        historial.closest(".dx-form-group").children(".dx-form-group-caption").text(`Estados - ${registros.length} actualizaciones`);
+                        renderizarHistorial(historial, registros, registros.length ? "" : "No hay cambios de estado registrados.");
+                        scroll.update().catch(error => notifications.report(error));
+                      }).catch(error => {
+                        if (cerrado) return;
+                        renderizarHistorial(historial, [], "No fue posible cargar el historial de estados.");
+                        notifications.report(error);
+                      });
+                    },
+                  }] },
+                ],
+              });
+              return;
+            }
+            if (item.tipo === "documentos" ? !puedeVerDocumentos : !puedeVerGestiones) {
+              $("<div>").text("No tiene permiso para consultar esta información.").appendTo(container);
+              return;
+            }
+            const cargar = item.tipo === "documentos" ? async () => {
+              const datos = await apiRequest(resource + "/" + key + "/documentos");
+              if (!Array.isArray(datos)) throw new Error("La respuesta de documentos no es válida.");
+              return datos.filter(documento => documento.activo === true);
+            } : async () => {
+              const datos = await cargarGestiones();
+              return item.tipo === "seguimiento"
+                ? datos.filter(gestion => gestion.activo === true)
+                : datos.filter(gestion => gestion.cita_activa === true);
+            };
+            const columnas = item.tipo === "documentos" ? columnasDocumentos(async documento => {
+              if (viendoDocumento) return;
+              viendoDocumento = true;
+              try {
+                await visualizarDocumento(resource + "/" + key + "/documentos", documento);
+              } finally {
+                viendoDocumento = false;
+              }
+            }) : item.tipo === "seguimiento" ? [
+              fecha("fecha", "Fecha"), { dataField: "periodo", caption: "Período" },
+              { dataField: "tipo", caption: "Tipo" }, { dataField: "tipo_contacto", caption: "Tipo de contacto" },
+              { dataField: "resultado", caption: "Resultado" }, { dataField: "medio", caption: "Medio" },
+              { dataField: "agendo_cita", caption: "Agendó cita", dataType: "boolean" }, { dataField: "usuario", caption: "Usuario" },
+            ] : [
+              { dataField: "periodo", caption: "Período" },
+              { dataField: "cita_prioridad", caption: "Prioridad" }, fecha("cita_fecha_inicio", "Inicio"),
+              fecha("cita_fecha_fin", "Fin"), { dataField: "cita_profesional", caption: "Profesional" },
+              { dataField: "cita_estado", caption: "Estado" },
+              { dataField: "cita_reprogramada", caption: "Reprogramada", dataType: "boolean" },
+              { dataField: "cita_usuario", caption: "Usuario" },
+            ];
+            const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
+            const gridElement = $("<div>").appendTo(panel);
+            let detalleForm;
+            let detalleElement;
+            let mensajeDetalle;
+            let seleccionDetalle;
+            let historialCitaElement;
+            let historialCita;
+            let versionHistorialCita = 0;
+            const esCita = item.tipo === "citas";
+            if (item.tipo !== "documentos") {
+              $("<h3>").text(esCita ? "Datos de la cita" : "Datos de la gestión")
+                .css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
+              $("<hr>", { class: "inicio-divider" }).appendTo(container);
+              mensajeDetalle = $("<div>").text(esCita ? "Seleccione una cita para ver sus datos." : "Seleccione una gestión para ver sus datos.").appendTo(container);
+              detalleElement = $("<div>").appendTo(container);
+              const campoFecha = (dataField, text) => ({
+                dataField, label: { text }, editorType: "dxDateBox",
+                editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" },
+              });
+              const check = (dataField, text, colSpan = 1) => ({
+                dataField, label: { text }, colSpan, editorType: "dxCheckBox",
+              });
+              const texto = (dataField, text) => ({
+                dataField, label: { text }, colSpan: 2, editorType: "dxTextArea", editorOptions: { height: 100 },
+              });
+              const camposCita = [
+                field("periodo", "Período"), field("cita_prioridad", "Prioridad"),
+                campoFecha("cita_fecha_inicio", "Fecha de inicio"), campoFecha("cita_fecha_fin", "Fecha final"),
+                field("cita_profesional", "Profesional"), field("cita_estado", "Estado"),
+                field("cita_usuario", "Usuario"), check("cita_reprogramada", "Reprogramada"),
+                texto("cita_observaciones", "Observaciones"),
+              ];
+              detalleForm = detalleElement.dxForm({
+                ...DEVEXTREME_CONFIG.modalForm,
+                formData: {},
+                readOnly: true,
+                colCount: 2,
+                customizeItem: function (campo) {
+                  if (campo.name === "citaAsociada") campo.visible = !!seleccionDetalle?.agendo_cita;
+                  if (campo.name === "camposCita") campo.visible = !!seleccionDetalle?.cita_id;
+                  if (campo.name === "sinCita") campo.visible = !seleccionDetalle?.cita_id;
+                },
+                items: esCita ? camposCita : [
+                  campoFecha("fecha", "Fecha"), field("periodo", "Período"),
+                  field("tipo", "Tipo"), field("tipo_contacto", "Tipo de contacto"),
+                  field("resultado", "Resultado"), field("medio", "Medio"),
+                  field("usuario", "Usuario", 2),
+                  texto("gestion", "Gestión"),
+                  { ...check("agendo_cita", "Agendó cita", 2), cssClass: "solicitudes-consulta-agendo-cita" },
+                  { itemType: "group", name: "citaAsociada", caption: "Datos de la cita", colSpan: 2, colCount: 2, items: [
+                    { itemType: "simple", name: "sinCita", colSpan: 2, label: { visible: false },
+                      template: (_data, target) => $("<div>").text("Esta gestión no tiene una cita registrada.").appendTo(target) },
+                    { itemType: "group", name: "camposCita", colSpan: 2, colCount: 2, items: camposCita },
+                  ] },
+                ],
+              }).dxForm("instance");
+              detalleElement.hide();
+              if (esCita) {
+                historialCitaElement = $("<div>").appendTo(container).dxForm({
+                  ...DEVEXTREME_CONFIG.modalForm,
+                  items: [{ itemType: "group", caption: "Estados", items: [{
+                    itemType: "simple", label: { visible: false },
+                    template: (_data, target) => {
+                      historialCita = $("<div>", { "aria-live": "polite" }).appendTo(target);
+                    },
+                  }] }],
+                }).hide();
+              }
+            }
+            const lista = gridElement.dxDataGrid({
+                ...DEVEXTREME_CONFIG.dataGrid,
+                ...DEVEXTREME_CONFIG.dataGridList,
+                dataSource: new DevExpress.data.CustomStore({ key: item.tipo === "citas" ? "cita_id" : "id", loadMode: "raw", load: cargar }),
+                columns: columnas,
+                searchPanel: { visible: true, placeholder: "Buscar..." },
+                noDataText: item.tipo === "documentos" ? "No hay documentos activos." : item.tipo === "seguimiento" ? "No hay gestiones activas." : "No hay citas activas.",
+                onDataErrorOccurred: event => {
+                  if (cerrado) return;
+                  event.component.option("noDataText", "No fue posible cargar la información.");
+                  notifications.report(event.error);
+                },
+                ...(["seguimiento", "citas"].includes(item.tipo) ? {
+                  selection: { mode: "single" },
+                  onSelectionChanged: function (event) {
+                    const seleccion = event.selectedRowsData[0];
+                    seleccionDetalle = seleccion;
+                    detalleForm.option("formData", seleccion || {});
+                    mensajeDetalle.toggle(!seleccion);
+                    detalleElement.toggle(!!seleccion);
+                    if (seleccion) detalleForm.repaint();
+                    if (esCita) {
+                      const version = ++versionHistorialCita;
+                      historialCitaElement.toggle(!!seleccion);
+                      if (seleccion) {
+                        historialCita.closest(".dx-form-group").children(".dx-form-group-caption").text("Estados");
+                        renderizarHistorial(historialCita, [], "Cargando estados...");
+                        apiRequest(resource + "/citas/" + seleccion.cita_id + "/estados")
+                          .then(validarHistorial)
+                          .then(registros => {
+                            if (!registros.every(registro => typeof registro.fecha_inicio === "string" && typeof registro.fecha_fin === "string")) {
+                              throw new Error("La respuesta del historial de citas no es válida.");
+                            }
+                            if (cerrado || version !== versionHistorialCita) return;
+                            historialCita.closest(".dx-form-group").children(".dx-form-group-caption").text(`Estados - ${registros.length} actualizaciones`);
+                            renderizarHistorial(historialCita, registros, registros.length ? "" : "No hay cambios de estado registrados.", true);
+                            scroll.update().catch(error => notifications.report(error));
+                          }).catch(error => {
+                            if (cerrado || version !== versionHistorialCita) return;
+                            renderizarHistorial(historialCita, [], "No fue posible cargar el historial de estados.");
+                            notifications.report(error);
+                            scroll.update().catch(updateError => notifications.report(updateError));
+                          });
+                      }
+                    }
+                    scroll.update().catch(error => notifications.report(error));
+                  },
+                  masterDetail: {
+                    enabled: true,
+                    template: function (detalle, options) {
+                      $("<strong>").text(item.tipo === "citas" ? "Observaciones" : "Gestión").appendTo(detalle);
+                      $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
+                        .text(item.tipo === "citas" ? options.data.cita_observaciones : options.data.gestion).appendTo(detalle);
+                    },
+                  },
+                } : {}),
+              }).dxDataGrid("instance");
+            grids.set(item.tipo, lista);
+          },
+        });
+      },
+    }).dxPopup("instance");
     detailPopup.show();
-    detailForm.option("formData", row);
   } catch (error) {
     notifications.report(error);
   } finally {
@@ -209,6 +454,12 @@ export function initSolicitudesGrid() {
       edicion.onEditingStart(event);
       limpiarCacheCatalogos();
       solicitudEditandoId = event.data.id;
+      categoriaEditando = event.data.poblacion_categoria;
+      asignacionesOriginales = {
+        poblacion_id: event.data.poblacion_id,
+        programa_id: event.data.programa_id,
+        departamento_id: event.data.departamento_id,
+      };
       void cargarHistorial(solicitudEditandoId);
       const tipo = (event.data.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
       event.component.option("editing.form.items[1].visible", tipo === "REMISION");
@@ -226,7 +477,30 @@ export function initSolicitudesGrid() {
           event.editorOptions.dataSource = profesionales;
           event.editorOptions.displayExpr = item => item ? item.cargo + " - " + descripcion(item) : "";
         }
+        const catalogosPoblacion = { poblacion_id: poblaciones, programa_id: programas, departamento_id: departamentos };
+        if (catalogosPoblacion[event.dataField]) {
+          const original = asignacionesOriginales[event.dataField];
+          event.editorOptions.dataSource = {
+            store: catalogosPoblacion[event.dataField],
+            filter: original == null ? ["activo", "=", true] : [["activo", "=", true], "or", ["id", "=", original]],
+          };
+        }
+        if (event.dataField === "poblacion_id") {
+          const cambiar = event.editorOptions.onValueChanged;
+          event.editorOptions.onValueChanged = function (args) {
+            if (args.event && args.value !== args.previousValue) {
+              categoriaEditando = args.component.option("selectedItem")?.categoria;
+            }
+            if (cambiar) cambiar(args);
+            else event.setValue(args.value);
+          };
+        }
         if (event.dataField !== "periodo_id") event.editorOptions.showClearButton = true;
+      }
+    },
+    onEditorPrepared: function (event) {
+      if (event.parentType === "dataRow" && (event.dataField === "programa_id" || event.dataField === "departamento_id")) {
+        $(event.editorElement).find("input.dx-texteditor-input").attr("aria-required", "true");
       }
     },
     dataSource: new DevExpress.data.CustomStore({
@@ -266,12 +540,16 @@ export function initSolicitudesGrid() {
       form: {
         ...DEVEXTREME_CONFIG.modalForm,
         colCount: 1,
+        customizeItem: function (item) {
+          if (item.dataField === "programa_id") item.visible = categoriaEditando === "PROGRAMA";
+          if (item.dataField === "departamento_id") item.visible = categoriaEditando === "DEPARTAMENTO";
+        },
         items: [
           { itemType: "group", colCount: 3, items: [
             "periodo_id", "prioridad_id", "estado_id",
-            { dataField: "profesional_id", colSpan: 2 },
-            { dataField: "tipo_solicitud", editorOptions: { readOnly: true } },
             "motivo_id", { dataField: "motivo_descripcion", colSpan: 2 },
+            { dataField: "tipo_solicitud", editorOptions: { readOnly: true } },
+            { dataField: "profesional_id", colSpan: 2 },
           ] },
           { itemType: "group", caption: "Remitente", colCount: 2, visible: false, items: [
             { dataField: "tipo_remision", editorOptions: { readOnly: true } },
@@ -280,9 +558,15 @@ export function initSolicitudesGrid() {
             { dataField: "remitente_telefono", editorOptions: { readOnly: true } },
             { dataField: "remitente_correo", editorOptions: { readOnly: true } },
           ] },
-          { itemType: "group", caption: "Solicitante", colCount: 2, items: [
-            { dataField: "nombre_completo", colSpan: 2 },
-            "tipo_identificacion_id", "numero_identificacion", "telefono", "correo",
+          { itemType: "group", caption: "Solicitante", colCount: 6, items: [
+            { dataField: "poblacion_id", colSpan: 2 },
+            { dataField: "programa_id", colSpan: 4 },
+            { dataField: "departamento_id", colSpan: 4 },
+            { dataField: "nombre_completo", colSpan: 6 },
+            { dataField: "tipo_identificacion_id", colSpan: 3 },
+            { dataField: "numero_identificacion", colSpan: 3 },
+            { dataField: "telefono", colSpan: 3 },
+            { dataField: "correo", colSpan: 3 },
           ] },
           { itemType: "group", caption: "Estados", items: [{
             itemType: "simple",
@@ -326,6 +610,7 @@ export function initSolicitudesGrid() {
       if (editButton) editButton.option("disabled", disabled);
       if (detailButton) detailButton.option("disabled", disabled);
       if (documentosButton) documentosButton.option("disabled", disabled);
+      if (gestionesButton) gestionesButton.option("disabled", disabled);
     },
     columns: [
       { dataField: "id", caption: "ID", fixed: true, allowEditing: false },
@@ -345,6 +630,25 @@ export function initSolicitudesGrid() {
       { dataField: "poblacion", caption: "Población", allowEditing: false },
       { dataField: "departamento", caption: "Departamento", allowEditing: false },
       { dataField: "programa", caption: "Programa", allowEditing: false },
+      {
+        dataField: "poblacion_id", caption: "Población", visible: false, showInColumnChooser: false,
+        formItem: { visible: true }, lookup: lookup(poblaciones), validationRules: requerido("La población es obligatoria."),
+        setCellValue: function (newData, value) {
+          newData.poblacion_id = value;
+          newData.programa_id = null;
+          newData.departamento_id = null;
+        },
+      },
+      {
+        dataField: "programa_id", caption: "Programa", visible: false, showInColumnChooser: false,
+        formItem: { visible: true, cssClass: "solicitudes-campo-obligatorio" }, lookup: lookup(programas),
+        validationRules: [{ type: "custom", ignoreEmptyValue: false, reevaluate: true, message: "El programa es obligatorio.", validationCallback: event => categoriaEditando !== "PROGRAMA" || !!event.value }],
+      },
+      {
+        dataField: "departamento_id", caption: "Departamento", visible: false, showInColumnChooser: false,
+        formItem: { visible: true, cssClass: "solicitudes-campo-obligatorio" }, lookup: lookup(departamentos),
+        validationRules: [{ type: "custom", ignoreEmptyValue: false, reevaluate: true, message: "El departamento es obligatorio.", validationCallback: event => categoriaEditando !== "DEPARTAMENTO" || !!event.value }],
+      },
       { dataField: "nombre_completo", caption: "Nombre completo", editorOptions: { maxLength: 180 }, validationRules: requerido("El nombre completo es obligatorio.") },
       { dataField: "tipo_identificacion_id", caption: "Tipo de identificación", lookup: lookup(tiposIdentificacion) },
       { dataField: "numero_identificacion", caption: "Cédula", editorOptions: { maxLength: 40 } },
@@ -364,6 +668,10 @@ export function initSolicitudesGrid() {
   if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction("#solicitudes-actions", "attach", "Documentos", function () {
     const id = grid.getSelectedRowKeys()[0];
     if (id !== undefined) void abrirDocumentosSolicitud(id);
+  }, true);
+  if (tienePermiso("solicitudes-gestiones", "ver")) gestionesButton = addGridAction("#solicitudes-actions", "comment", "Gestiones", function () {
+    const solicitud = grid.getSelectedRowsData()[0];
+    if (solicitud) void abrirGestionesSolicitud({ ...solicitud });
   }, true);
   if (tienePermiso("solicitudes", "exportar")) addGridAction("#solicitudes-actions", "exportxlsx", "Exportar a Excel", async function () {
     try {

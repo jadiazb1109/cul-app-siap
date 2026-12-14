@@ -66,6 +66,31 @@ const configs = {
     sheet: "Estados de solicitud",
     fileName: "estados_solicitud",
   },
+  "estados-cita": {
+    singular: "estado de cita",
+    plural: "estados de cita",
+    sheet: "Estados de cita",
+    fileName: "estados_cita",
+  },
+  "tipos-gestion": {
+    singular: "tipo de gestión",
+    plural: "tipos de gestión",
+    sheet: "Tipos de gestión",
+    fileName: "tipos_gestion",
+  },
+  "tipos-contacto": {
+    singular: "tipo de contacto",
+    plural: "tipos de contacto",
+    sheet: "Tipos de contacto",
+    fileName: "tipos_contacto",
+  },
+  "resultados-gestion": {
+    singular: "resultado de gestión",
+    plural: "resultados de gestión",
+    sheet: "Resultados de gestión",
+    fileName: "resultados_gestion",
+    gestion: true,
+  },
   poblaciones: {
     singular: "población",
     plural: "poblaciones",
@@ -147,6 +172,7 @@ export function initCatalogoDescripcion(pageId) {
                   editorType: "dxSelectBox",
                   editorOptions: { ...DEVEXTREME_CONFIG.textBox, dataSource: config.categorias, valueExpr: "value", displayExpr: "text" },
                 }] : []),
+                ...(config.gestion ? [{ dataField: "gestion", label: { text: "Gestión" }, editorType: "dxCheckBox" }] : []),
                 { dataField: "activo", label: { text: "Activo" }, editorType: "dxCheckBox" },
               ],
             }).dxForm("instance");
@@ -166,7 +192,7 @@ export function initCatalogoDescripcion(pageId) {
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
     onEditorPreparing: prepareModalGridEditor,
-    ...createPersistentGridEditing(notifications, () => ({ activo: true }), {
+    ...createPersistentGridEditing(notifications, () => ({ activo: true, ...(config.gestion ? { gestion: true } : {}) }), {
       insert: config.singular.charAt(0).toUpperCase() + config.singular.slice(1) + (config.feminine ? " creada" : " creado"),
       update: config.singular.charAt(0).toUpperCase() + config.singular.slice(1) + (config.feminine ? " actualizada" : " actualizado"),
     }, actualizar),
@@ -179,6 +205,7 @@ export function initCatalogoDescripcion(pageId) {
           body: JSON.stringify({
             descripcion: values.descripcion,
             ...(config.categorias ? { categoria: values.categoria } : {}),
+            ...(config.gestion ? { gestion: values.gestion } : {}),
             activo: true,
           }),
         });
@@ -190,6 +217,7 @@ export function initCatalogoDescripcion(pageId) {
           body: JSON.stringify({
             descripcion: values.descripcion,
             ...(config.categorias ? { categoria: values.categoria } : {}),
+            ...(config.gestion ? { gestion: values.gestion } : {}),
             activo: values.activo,
           }),
         });
@@ -261,6 +289,7 @@ export function initCatalogoDescripcion(pageId) {
         editorOptions: { placeholder: "Seleccione una categoría" },
         validationRules: [{ type: "required", message: "La categoría es obligatoria." }],
       }] : []),
+      ...(config.gestion ? [{ dataField: "gestion", caption: "Gestión", dataType: "boolean" }] : []),
       { dataField: "activo", caption: "Activo", dataType: "boolean" },
       { type: "buttons", visible: false, showInColumnChooser: false },
     ],

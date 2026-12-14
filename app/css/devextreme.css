@@ -70,8 +70,11 @@
 .grid-detail-popup .dx-popup-bottom,
 .estilos-popup .dx-popup-bottom { border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
 .periodos-edit-popup .dx-form .dx-field-item-label-content { width: 85px !important; }
-.grid-edit-popup .dx-invalid-message { display: none; }
-.grid-edit-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+.solicitudes-edit-popup .solicitudes-campo-obligatorio .dx-label span::after { content: "\00a0*"; color: #f51c36; }
+.grid-edit-popup .dx-invalid-message,
+.gestiones-popup .dx-invalid-message { display: none; }
+.grid-edit-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after,
+.gestiones-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 .solicitudes-edit-popup .dx-popup-content { overflow-y: auto; overscroll-behavior: contain; }
 .solicitudes-estados-timeline {
   display: flex;
@@ -102,6 +105,8 @@
 .solicitudes-estados-timeline span { display: block; }
 .solicitudes-estados-timeline strong { font-size: 1rem; }
 .solicitudes-estados-timeline span { margin-top: 4px; font-size: .8rem; }
+.solicitudes-consulta-tab-content { padding: 16px; }
+.solicitudes-consulta-agendo-cita { margin-top: 16px; }
 .documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
 .documentos-campos .dx-invalid-message { display: none; }
 .documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
@@ -111,6 +116,8 @@
 .documentos-archivo .documentos-archivo-invalido { border-color: #d9534f; }
 .documentos-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .documentos-grid-panel { border-radius: 10px; }
+.gestiones-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.gestiones-solicitud { margin-top: 16px; }
 .documento-estado { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
 .documento-estado-activo { background: #d9f2df; color: #225d34; }
 .documento-estado-eliminado { background: #fce4e4; color: #872d2a; }
