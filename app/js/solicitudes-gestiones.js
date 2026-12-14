@@ -2,9 +2,7 @@ import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
-const resource = "/admin/solicitudes-asesoria";
 const notifications = createGridNotifications();
-const mensajeCruceCita = "Ya se tiene una cita agendada para esta solicitud en ese horario.";
 const mensajesValidacion = {
   tipo_id: "Tipo es obligatorio.",
   tipo_contacto_id: "Tipo de contacto es obligatorio.",
@@ -39,10 +37,14 @@ function fechaLocal(valor) {
   return `${valor.getFullYear()}-${dos(valor.getMonth() + 1)}-${dos(valor.getDate())}T${dos(valor.getHours())}:${dos(valor.getMinutes())}:${dos(valor.getSeconds())}`;
 }
 
-export async function abrirGestionesSolicitud(solicitud) {
+export async function abrirGestionesSolicitud(solicitud, expediente = false) {
+  const resource = expediente ? "/admin/expedientes" : "/admin/solicitudes-asesoria";
+  const permiso = expediente ? "expedientes-gestiones" : "solicitudes-gestiones";
+  const entidad = expediente ? "expediente" : "solicitud";
+  const mensajeCruceCita = `Ya se tiene una cita agendada para ${expediente ? "este" : "esta"} ${entidad} en ese horario.`;
   const idSolicitud = solicitud.id;
-  const puedeAgregar = tienePermiso("solicitudes-gestiones", "adicionar");
-  const puedeEliminar = tienePermiso("solicitudes-gestiones", "eliminar");
+  const puedeAgregar = tienePermiso(permiso, "adicionar");
+  const puedeEliminar = tienePermiso(permiso, "eliminar");
   const base = resource + "/" + idSolicitud + "/gestiones";
   let registros;
   let opciones;
@@ -120,7 +122,7 @@ export async function abrirGestionesSolicitud(solicitud) {
     const inicio = fechaLocal(datos.fecha_inicio);
     const fin = fechaLocal(datos.fecha_fin);
     if (!inicio || !fin || fin <= inicio) {
-      disponibilidad.text("Seleccione un horario válido para consultar las citas de la solicitud.");
+      disponibilidad.text(`Seleccione un horario válido para consultar las citas ${expediente ? "del" : "de la"} ${entidad}.`);
       disponibilidadProfesional.text("Seleccione un horario válido para consultar la disponibilidad del profesional.");
       return;
     }
@@ -139,12 +141,12 @@ export async function abrirGestionesSolicitud(solicitud) {
             if (version !== versionDisponibilidad) return;
             if (typeof resultado?.disponible !== "boolean" || !Array.isArray(resultado.cruces) ||
                 resultado.disponible !== (resultado.cruces.length === 0) ||
-                !resultado.cruces.every(cruce => Number.isSafeInteger(cruce?.solicitud_id) && typeof cruce?.estado === "string" &&
+                !resultado.cruces.every(cruce => (["solicitud", "expediente"].includes(cruce?.origen) || Number.isSafeInteger(cruce?.solicitud_id)) && typeof cruce?.estado === "string" &&
                   typeof cruce?.fecha_inicio === "string" && typeof cruce?.fecha_fin === "string")) {
               throw new Error("La respuesta de disponibilidad del profesional no es válida.");
             }
             const detalles = resultado.cruces.map(cruce =>
-              `Solicitud #${cruce.solicitud_id} | Estado: ${cruce.estado} | Inicio: ${cruce.fecha_inicio.replace("T", " ")} | Fin: ${cruce.fecha_fin.replace("T", " ")}`
+              `${Number.isSafeInteger(cruce.solicitud_id) ? `Solicitud #${cruce.solicitud_id}` : Number.isSafeInteger(cruce.expediente_id) ? `Expediente #${cruce.expediente_id}` : "Otra cita"} | Estado: ${cruce.estado} | Inicio: ${cruce.fecha_inicio.replace("T", " ")} | Fin: ${cruce.fecha_fin.replace("T", " ")}`
             ).join("\n");
             disponibilidadProfesional.text(resultado.disponible
               ? "El profesional no tiene otra cita en este horario."
@@ -169,7 +171,7 @@ export async function abrirGestionesSolicitud(solicitud) {
         const horarios = resultado.cruces.map(cruce =>
           `Inicio: ${cruce.fecha_inicio.replace("T", " ")}; fin: ${cruce.fecha_fin.replace("T", " ")}`
         ).join(" | ");
-        disponibilidad.text(resultado.disponible ? "La solicitud no tiene otra cita en este horario." : `${mensajeCruceCita} ${horarios}`);
+        disponibilidad.text(resultado.disponible ? `${expediente ? "El expediente" : "La solicitud"} no tiene otra cita en este horario.` : `${mensajeCruceCita} ${horarios}`);
       } catch (error) {
         if (version !== versionDisponibilidad) return;
         disponibilidad.text("No fue posible consultar la disponibilidad.");
@@ -239,7 +241,7 @@ export async function abrirGestionesSolicitud(solicitud) {
 
   const popup = host.dxPopup({
     ...DEVEXTREME_CONFIG.gridPopup,
-    title: "Gestiones de la solicitud # " + idSolicitud,
+    title: `Gestiones ${expediente ? "del expediente" : "de la solicitud"} # ${idSolicitud}`,
     width: 1000,
     maxWidth: "95vw",
     height: "85vh",
@@ -473,7 +475,7 @@ export async function abrirGestionesSolicitud(solicitud) {
       }).dxButton("instance");
 
       $("<div>", { class: "gestiones-solicitud" }).appendTo(container).dxAccordion({
-        items: [{ title: "Información de la solicitud" }],
+        items: [{ title: `Información ${expediente ? "del expediente" : "de la solicitud"}` }],
         collapsible: true,
         selectedIndex: -1,
         itemTemplate: function (_item, _index, element) {
@@ -485,7 +487,14 @@ export async function abrirGestionesSolicitud(solicitud) {
             formData: solicitud,
             readOnly: true,
             colCount: 1,
-            items: [
+            items: expediente ? [
+              field("nombre_completo", "Nombre completo"),
+              field("tipo_identificacion", "Tipo de identificación"),
+              field("numero_identificacion", "Número de identificación"),
+              field("periodo", "Período"),
+              field("estado", "Estado"),
+              field("profesional", "Profesional"),
+            ] : [
               field("tipo_solicitud", "Tipo de solicitud"),
               { itemType: "group", caption: "Remitente", colCount: 2, items: [
                 field("tipo_remision", "Tipo de remisión"),

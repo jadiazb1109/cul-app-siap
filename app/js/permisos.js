@@ -3,6 +3,9 @@ import { getAuth } from "./session.js";
 
 const paginas = {
   "dashboard-indicadores": [23, "dashboard", true],
+  "estados-civil": [24, "estados_civil", true],
+  generos: [25, "generos", true],
+  "estados-expediente": [26, "estados_expediente", true],
   usuarios: [1, "usuarios"],
   roles: [2, "roles"],
   auditoria: [3, "auditoria"],
@@ -18,7 +21,10 @@ const paginas = {
   "solicitudes-gestiones": [11, "solicitudes_gestiones", true],
   "solicitudes-citas": [11, "solicitudes_citas", true],
   agenda: [11, "solicitudes_citas", true],
-  expedientes: [12, "expedientes"],
+  expedientes: [12, "expedientes", true],
+  "expedientes-citas": [12, "expedientes_citas", true],
+  "expedientes-documentos": [12, "expedientes_documentos", true],
+  "expedientes-gestiones": [12, "expedientes_gestiones", true],
   prioridades: [13, "prioridades"],
   cargos: [14, "cargos"],
   profesionales: [15, "profesionales", true],
@@ -52,6 +58,9 @@ export async function cargarPermisos() {
 }
 
 export function tienePermiso(pageId, accion) {
+  if (pageId === "agenda" && accion === "ver") {
+    return tienePermiso("solicitudes-citas", "ver") || tienePermiso("expedientes-citas", "ver");
+  }
   const pagina = paginas[pageId];
   if (!pagina) return true;
   if (!contexto) throw new Error("Los permisos aún no se han cargado.");

@@ -54,6 +54,18 @@ const configs = {
     sheet: "Cargos",
     fileName: "cargos",
   },
+  "estados-civil": {
+    singular: "estado civil",
+    plural: "estados civiles",
+    sheet: "Estados civiles",
+    fileName: "estados_civil",
+  },
+  generos: {
+    singular: "género",
+    plural: "géneros",
+    sheet: "Géneros",
+    fileName: "generos",
+  },
   "motivos-solicitud": {
     singular: "motivo de solicitud",
     plural: "motivos de solicitud",
@@ -71,6 +83,12 @@ const configs = {
     plural: "estados de cita",
     sheet: "Estados de cita",
     fileName: "estados_cita",
+  },
+  "estados-expediente": {
+    singular: "estado de expediente",
+    plural: "estados de expediente",
+    sheet: "Estados de expediente",
+    fileName: "estados_expediente",
   },
   "tipos-gestion": {
     singular: "tipo de gestión",

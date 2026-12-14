@@ -3,6 +3,7 @@ import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotificati
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud, columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
+import { abrirAsignacionExpediente } from "./solicitudes-expediente.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
 
 const resource = "/admin/solicitudes-asesoria";
@@ -14,6 +15,7 @@ let editButton;
 let detailButton;
 let documentosButton;
 let gestionesButton;
+let asignarExpedienteButton;
 let opcionesPromise;
 let solicitudEditandoId;
 let editando = false;
@@ -630,9 +632,11 @@ function initSolicitudesGrid() {
       if (detailButton) detailButton.option("disabled", disabled);
       if (documentosButton) documentosButton.option("disabled", disabled);
       if (gestionesButton) gestionesButton.option("disabled", disabled);
+      if (asignarExpedienteButton) asignarExpedienteButton.option("disabled", disabled);
     },
     columns: [
       { dataField: "id", caption: "ID", fixed: true, allowEditing: false },
+      { dataField: "expediente_id", caption: "Expediente", allowEditing: false },
       { dataField: "fecha", caption: "Fecha", fixed: true, dataType: "datetime", format: "yyyy-MM-dd HH:mm", allowEditing: false },
       { dataField: "periodo_id", caption: "Período", fixed: true, lookup: lookup(periodos), validationRules: requerido("El período es obligatorio.") },
       { dataField: "estado_id", caption: "Estado", fixed: true, lookup: lookup(estados) },
@@ -693,6 +697,10 @@ function initSolicitudesGrid() {
   if (tienePermiso("solicitudes-gestiones", "ver")) gestionesButton = addGridAction(acciones, "comment", "Gestiones", function () {
     const solicitud = grid.getSelectedRowsData()[0];
     if (solicitud) void abrirGestionesSolicitud({ ...solicitud });
+  }, true);
+  if (!profesional && permisoSolicitud("asignar_expediente")) asignarExpedienteButton = addGridAction(acciones, "folder", "Asignar expediente", function () {
+    const solicitud = grid.getSelectedRowsData()[0];
+    if (solicitud) void abrirAsignacionExpediente({ ...solicitud }, () => actualizarSolicitudes(grid));
   }, true);
   if (permisoSolicitud("exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async function () {
     try {

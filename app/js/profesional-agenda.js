@@ -2,7 +2,7 @@ import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { abrirGestionCita } from "./profesional-citas-gestion.js";
-import { renderizarHistorial, validarHistorialCita } from "./historial-estados.js";
+import { abrirConsultaCita } from "./citas-consulta.js";
 
 const notifications = createGridNotifications();
 
@@ -32,10 +32,11 @@ let filtroProfesional;
 let filtrosAplicados;
 let opcionesCargadas = false;
 let actualizando = false;
-let detalleAbierto = false;
 let posicionarHora = conFiltros;
 let vistaPosicionada;
 const elemento = sufijo => `#${prefijo}-${sufijo}`;
+const permisoCita = (cita, accion) => tienePermiso(cita.origen === "expediente" ? "expedientes-citas" : "solicitudes-citas", accion);
+const rutaDeCita = cita => cita.origen === "expediente" ? `${rutaCitas}/expedientes` : rutaCitas;
 
 function ubicarHoraActual(componente) {
   if (!conFiltros || !$(componente.element()).is(":visible")) return;
@@ -51,78 +52,11 @@ function ubicarHoraActual(componente) {
 }
 
 function abrirDetalleCita(cita) {
-  if (detalleAbierto) return;
-  detalleAbierto = true;
-  let cerrado = false;
-  const host = $("<div>").appendTo("body");
-  const campo = (dataField, titulo, colSpan = 1) => ({
-    dataField, label: { text: titulo }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
-  });
-  const fecha = (dataField, titulo) => ({
-    dataField, label: { text: titulo }, editorType: "dxDateBox",
-    editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" },
-  });
-  const popup = host.dxPopup({
-    ...DEVEXTREME_CONFIG.gridPopup,
-    title: "Consultar cita",
-    width: 850,
-    maxWidth: "95vw",
-    height: "85vh",
-    wrapperAttr: { class: "grid-detail-popup" },
-    toolbarItems: [{
-      widget: "dxButton", toolbar: "bottom", location: "after",
-      options: { ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cerrar", onClick: () => popup.hide() },
-    }],
-    onHidden: event => { cerrado = true; event.component.dispose(); host.remove(); detalleAbierto = false; },
-    contentTemplate: function (content) {
-      const scroll = $("<div>").appendTo(content).dxScrollView({ height: "100%" }).dxScrollView("instance");
-      $("<div>").appendTo(scroll.content()).dxForm({
-        ...DEVEXTREME_CONFIG.modalForm,
-        readOnly: true,
-        colCount: 2,
-        formData: { ...cita, fecha_inicio: new Date(cita.fecha_inicio), fecha_fin: new Date(cita.fecha_fin) },
-        items: [
-          campo("solicitud_id", "Solicitud"),
-          campo("periodo", "Período"),
-          campo("tipo_identificacion", "Tipo de identificación"),
-          campo("numero_identificacion", "Número de identificación"),
-          campo("solicitante", "Solicitante", 2),
-          campo("prioridad", "Prioridad"),
-          campo("estado", "Estado"),
-          fecha("fecha_inicio", "Inicio"),
-          fecha("fecha_fin", "Fin"),
-          campo("usuario", "Usuario"),
-          { dataField: "reprogramada", label: { text: "Reprogramada" }, editorType: "dxCheckBox" },
-          { dataField: "observaciones", label: { text: "Observaciones" }, colSpan: 2,
-            editorType: "dxTextArea", editorOptions: { height: 110 } },
-        ],
-      });
-      $("<div>", { class: "solicitudes-consulta-historial" }).appendTo(scroll.content()).dxForm({
-        ...DEVEXTREME_CONFIG.modalForm,
-        items: [{ itemType: "group", caption: "Estados", items: [{
-          itemType: "simple", label: { visible: false },
-          template: function (_data, target) {
-            const historial = $("<div>", { "aria-live": "polite" }).appendTo(target);
-            renderizarHistorial(historial, [], "Cargando estados...");
-            apiRequest(`${rutaCitas}/${cita.id}/estados`)
-              .then(validarHistorialCita)
-              .then(registros => {
-                if (cerrado) return;
-                historial.closest(".dx-form-group").children(".dx-form-group-caption").text(`Estados - ${registros.length} actualizaciones`);
-                renderizarHistorial(historial, registros, registros.length ? "" : "No hay cambios de estado registrados.", true);
-                scroll.update().catch(error => notifications.report(error));
-              }).catch(error => {
-                if (cerrado) return;
-                renderizarHistorial(historial, [], "No fue posible cargar el historial de estados.");
-                notifications.report(error);
-                scroll.update().catch(updateError => notifications.report(updateError));
-              });
-          },
-        }] }],
-      });
-    },
-  }).dxPopup("instance");
-  popup.show();
+  if (!permisoCita(cita, "consultar")) {
+    notifications.warning("No tiene permiso para consultar esta cita.");
+    return;
+  }
+  abrirConsultaCita(cita, rutaDeCita(cita));
 }
 
 function tooltipCita(modelo) {
@@ -231,8 +165,14 @@ function init() {
 
   function seleccionarCita(cita) {
     seleccion = cita;
-    if (botonGestion) botonGestion.option("disabled", !seleccion);
-    if (botonConsultar) botonConsultar.option("disabled", !seleccion);
+    if (botonGestion) botonGestion.option({
+      visible: !seleccion || permisoCita(seleccion, "gestion"),
+      disabled: !seleccion,
+    });
+    if (botonConsultar) botonConsultar.option({
+      visible: !seleccion || permisoCita(seleccion, "consultar"),
+      disabled: !seleccion,
+    });
     if (!cita) $(elemento("calendario")).find(".cita-seleccionada").removeClass("cita-seleccionada");
   }
 
@@ -240,14 +180,18 @@ function init() {
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
     dataSource: new DevExpress.data.CustomStore({
-      key: "id",
+      key: "clave",
       load: async () => {
         try {
           const ruta = conFiltros && filtrosAplicados
             ? `${rutaCitas}?${new URLSearchParams(filtrosAplicados)}`
             : rutaCitas;
           const registros = conFiltros && !filtrosAplicados ? [] : await apiRequest(ruta);
-          if (!Array.isArray(registros)) throw new Error("La respuesta de citas no es válida.");
+          if (!Array.isArray(registros) || !registros.every(cita =>
+            Number.isSafeInteger(cita?.id) &&
+            (cita.origen === "solicitud" || cita.origen === "expediente") &&
+            cita.clave === `${cita.origen}-${cita.id}`
+          )) throw new Error("La respuesta de citas no es válida.");
           citas = registros;
           if (grid) grid.option("noDataText", "No hay citas activas para mostrar.");
           if (calendario) calendario.option("dataSource", citas);
@@ -272,7 +216,9 @@ function init() {
       notifications.report(event.error);
     },
     columns: [
+      { dataField: "origen", caption: "Origen" },
       { dataField: "solicitud_id", caption: "Solicitud" },
+      { dataField: "expediente_id", caption: "Expediente" },
       { dataField: "tipo_identificacion", caption: "Tipo de identificación" },
       { dataField: "numero_identificacion", caption: "Número de identificación" },
       { dataField: "solicitante", caption: "Solicitante" },
@@ -322,7 +268,7 @@ function init() {
             $(e.appointmentElement).css({
               backgroundColor: colorPrioridad(e.appointmentData.prioridad),
               color: "#fff",
-            }).toggleClass("cita-seleccionada", !!seleccion && seleccion.id === e.appointmentData.id);
+            }).toggleClass("cita-seleccionada", !!seleccion && seleccion.clave === e.appointmentData.clave);
           },
           onAppointmentClick: e => {
             seleccionarCita(e.appointmentData);
@@ -355,19 +301,23 @@ function init() {
     },
   }).dxButton("instance");
   botonActualizar = addGridAction(elemento("actions"), "refresh", "Actualizar", actualizar);
-  if (tienePermiso("solicitudes-citas", "gestion")) {
+  if (tienePermiso("solicitudes-citas", "gestion") || tienePermiso("expedientes-citas", "gestion")) {
     botonGestion = addGridAction(elemento("actions"), "checklist", "Gestionar", () => {
-      if (seleccion) void abrirGestionCita(seleccion.id, actualizar, rutaCitas);
+      if (seleccion && permisoCita(seleccion, "gestion")) void abrirGestionCita(seleccion.id, actualizar, rutaDeCita(seleccion));
     }, true);
   }
-  if (tienePermiso("solicitudes-citas", "consultar")) {
+  if (tienePermiso("solicitudes-citas", "consultar") || tienePermiso("expedientes-citas", "consultar")) {
     botonConsultar = addGridAction(elemento("actions"), "search", "Consultar", () => {
       if (seleccion) abrirDetalleCita(seleccion);
     }, true);
   }
-  if (tienePermiso("solicitudes-citas", "exportar")) {
+  if (tienePermiso("solicitudes-citas", "exportar") || tienePermiso("expedientes-citas", "exportar")) {
     addGridAction(elemento("actions"), "exportxlsx", "Exportar a Excel", async () => {
       try {
+        if (citas.some(cita => !permisoCita(cita, "exportar"))) {
+          notifications.warning("No tiene permiso para exportar todas las citas mostradas.");
+          return;
+        }
         await exportDataGridToExcel(grid, "agenda-citas", "Citas");
       } catch (error) {
         notifications.error("No fue posible exportar las citas: " + error.message);

@@ -9,6 +9,7 @@ import { initProfesionalesGrid } from "./profesionales.js";
 import { initSolicitudesGrid, initSolicitudesProfesionalGrid } from "./solicitudes.js";
 import { initAgendaGrid, initAgendaProfesionalGrid } from "./profesional-agenda.js";
 import { initDashboardIndicadores } from "./dashboard-indicadores.js";
+import { initExpedientesGrid } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
 import { finalizarCargaInicial, iniciarCargaInicial, notify } from "./devextreme-config.js";
 
@@ -29,9 +30,12 @@ const titles = {
   departamentos: ["Departamentos", "Catálogo geográfico"],
   prioridades: ["Prioridades", "Catálogo de prioridades"],
   cargos: ["Cargos", "Catálogo de cargos"],
+  "estados-civil": ["Estados civiles", "Catálogo de estados civiles"],
+  generos: ["Géneros", "Catálogo de géneros"],
   "motivos-solicitud": ["Motivos de solicitud", "Catálogo de motivos de solicitud"],
   "estados-solicitud": ["Estados de solicitud", "Catálogo de estados de solicitud"],
   "estados-cita": ["Estados de cita", "Catálogo de estados de cita"],
+  "estados-expediente": ["Estados de expediente", "Catálogo de estados de expediente"],
   "tipos-gestion": ["Tipos de gestión", "Catálogo de tipos de gestión"],
   "tipos-contacto": ["Tipos de contacto", "Catálogo de tipos de contacto"],
   "resultados-gestion": ["Resultados de gestión", "Catálogo de resultados de gestión"],
@@ -57,9 +61,12 @@ const pageGroups = {
     "departamentos",
     "prioridades",
     "cargos",
+    "estados-civil",
+    "generos",
     "motivos-solicitud",
     "estados-solicitud",
     "estados-cita",
+    "estados-expediente",
     "tipos-gestion",
     "tipos-contacto",
     "resultados-gestion",
@@ -197,9 +204,12 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "departamentos", text: "Departamentos", icon: "map" },
           { id: "prioridades", text: "Prioridades", icon: "clock" },
           { id: "cargos", text: "Cargos", icon: "detailslayout" },
+          { id: "estados-civil", text: "Estados civiles", icon: "bulletlist" },
+          { id: "generos", text: "Géneros", icon: "bulletlist" },
           { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "taskhelpneeded" },
           { id: "estados-solicitud", text: "Estados de solicitud", icon: "bulletlist" },
           { id: "estados-cita", text: "Estados de cita", icon: "bulletlist" },
+          { id: "estados-expediente", text: "Estados de expediente", icon: "bulletlist" },
           {
             id: "gestiones",
             text: "Gestiones",
@@ -270,7 +280,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|estados-solicitud|estados-cita|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
+    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
   );
   if (!match) return "dashboard";
   if (match[1] === "inicio") return "dashboard";
@@ -303,6 +313,7 @@ export function navigate(pageId, updateUrl = true) {
   if (pageId === "profesionales") initProfesionalesGrid();
   if (pageId === "solicitudes") initSolicitudesGrid();
   if (pageId === "agenda") initAgendaGrid();
+  if (pageId === "expedientes") initExpedientesGrid();
   if (pageId === "dashboard-indicadores") initDashboardIndicadores();
   if (pageId === "profesional-solicitudes") initSolicitudesProfesionalGrid();
   if (pageId === "profesional-agenda") initAgendaProfesionalGrid();
