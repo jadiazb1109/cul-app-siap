@@ -3,8 +3,11 @@ import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotificati
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud, columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
+import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
 
 const resource = "/admin/solicitudes-asesoria";
+
+function crearModuloSolicitudes(prefijo, profesional) {
 const notifications = createGridNotifications();
 let grid;
 let editButton;
@@ -21,6 +24,39 @@ let historialEstados = [];
 let cantidadEstados = null;
 let mensajeHistorial = "Cargando estados...";
 let versionHistorial = 0;
+let listadoPromise;
+
+function listadoProfesional() {
+  if (!listadoPromise) {
+    listadoPromise = apiRequest("/admin/profesional/solicitudes").then(registros => {
+      if (!Array.isArray(registros)) throw new Error("La respuesta de solicitudes no es válida.");
+      return registros;
+    }).catch(error => {
+      listadoPromise = null;
+      throw error;
+    });
+  }
+  return listadoPromise;
+}
+
+function catalogosDeSolicitudes(registros) {
+  const campos = {
+    periodos: ["periodo_id", "periodo"], prioridades: ["prioridad_id", "prioridad"],
+    motivos: ["motivo_id", "motivo"], estados: ["estado_id", "estado"],
+    profesionales: ["profesional_id", "profesional"], tipos_identificacion: ["tipo_identificacion_id", "tipo_identificacion"],
+    poblaciones: ["poblacion_id", "poblacion"], programas: ["programa_id", "programa"],
+    departamentos: ["departamento_id", "departamento"],
+  };
+  return Object.fromEntries(Object.entries(campos).map(([nombre, [id, texto]]) => {
+    const items = new Map();
+    registros.forEach(registro => {
+      if (registro[id] != null && registro[texto] != null) {
+        items.set(registro[id], { id: registro[id], descripcion: registro[texto], categoria: registro.poblacion_categoria });
+      }
+    });
+    return [nombre, [...items.values()]];
+  }));
+}
 
 function actualizarTituloEstados() {
   if (!historialContainer) return;
@@ -28,35 +64,8 @@ function actualizarTituloEstados() {
   historialContainer.closest(".dx-form-group").children(".dx-form-group-caption").text(titulo);
 }
 
-function renderizarHistorial(container, registros, mensaje, mostrarHorario = false) {
-  container.empty();
-  if (mensaje) {
-    $("<div>").text(mensaje).appendTo(container);
-    return;
-  }
-  const lista = $("<ol>", { class: "solicitudes-estados-timeline", tabindex: 0, "aria-label": "Historial de estados" }).appendTo(container);
-  registros.forEach(registro => {
-    const item = $("<li>").appendTo(lista);
-    $("<strong>").text(registro.estado ?? "Sin estado").appendTo(item);
-    $("<span>").text(registro.fecha).appendTo(item);
-    $("<span>").text(registro.usuario).appendTo(item);
-    if (mostrarHorario) {
-      $("<span>").text("Inicio: " + registro.fecha_inicio).appendTo(item);
-      $("<span>").text("Fin: " + registro.fecha_fin).appendTo(item);
-    }
-  });
-}
-
 function mostrarHistorial() {
   if (historialContainer) renderizarHistorial(historialContainer, historialEstados, mensajeHistorial);
-}
-
-function validarHistorial(registros) {
-  if (!Array.isArray(registros) || !registros.every(registro =>
-    Number.isSafeInteger(registro?.id) && typeof registro.fecha === "string" &&
-    (typeof registro.estado === "string" || registro.estado === null) && typeof registro.usuario === "string"
-  )) throw new Error("La respuesta del historial de estados no es válida.");
-  return registros;
 }
 
 async function cargarHistorial(id) {
@@ -83,7 +92,9 @@ async function cargarHistorial(id) {
 
 function opciones() {
   if (!opcionesPromise) {
-    const cargar = () => apiRequest("/admin/solicitudes-asesoria-opciones");
+    const cargar = () => profesional && !tienePermiso("solicitudes", "ver")
+      ? listadoProfesional().then(catalogosDeSolicitudes)
+      : apiRequest("/admin/solicitudes-asesoria-opciones");
     opcionesPromise = (editando ? conCargaInicial(cargar) : cargar()).catch(error => {
       opcionesPromise = null;
       throw error;
@@ -110,12 +121,13 @@ const poblaciones = catalogo("poblaciones");
 const programas = catalogo("programas");
 const departamentos = catalogo("departamentos");
 const catalogos = [periodos, prioridades, motivos, estados, profesionales, tiposIdentificacion, poblaciones, programas, departamentos];
-const descripcion = item => item ? item.descripcion + (item.activo ? "" : " (inactivo)") : "";
+const descripcion = item => item ? item.descripcion + (item.activo === false ? " (inactivo)" : "") : "";
 const lookup = store => ({ dataSource: store, valueExpr: "id", displayExpr: descripcion });
 const requerido = message => [{ type: "required", message }];
 
 function limpiarCacheCatalogos() {
   opcionesPromise = null;
+  listadoPromise = null;
   catalogos.forEach(store => store.clearRawDataCache());
 }
 
@@ -238,7 +250,7 @@ async function showDetail() {
                   ] },
                   { dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox", editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } },
                   { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", editorOptions: { height: 110 } },
-                  { itemType: "group", caption: "Estados", items: [{
+                  { itemType: "group", caption: "Estados", cssClass: "solicitudes-consulta-historial", items: [{
                     itemType: "simple",
                     label: { visible: false },
                     template: function (_data, target) {
@@ -272,7 +284,7 @@ async function showDetail() {
               const datos = await cargarGestiones();
               return item.tipo === "seguimiento"
                 ? datos.filter(gestion => gestion.activo === true)
-                : datos.filter(gestion => gestion.cita_activa === true);
+                : datos.filter(gestion => gestion.cita_activa === true && gestion.cita_es_origen === true);
             };
             const columnas = item.tipo === "documentos" ? columnasDocumentos(async documento => {
               if (viendoDocumento) return;
@@ -354,7 +366,7 @@ async function showDetail() {
               }).dxForm("instance");
               detalleElement.hide();
               if (esCita) {
-                historialCitaElement = $("<div>").appendTo(container).dxForm({
+                historialCitaElement = $("<div>", { class: "solicitudes-consulta-historial" }).appendTo(container).dxForm({
                   ...DEVEXTREME_CONFIG.modalForm,
                   items: [{ itemType: "group", caption: "Estados", items: [{
                     itemType: "simple", label: { visible: false },
@@ -393,11 +405,8 @@ async function showDetail() {
                         historialCita.closest(".dx-form-group").children(".dx-form-group-caption").text("Estados");
                         renderizarHistorial(historialCita, [], "Cargando estados...");
                         apiRequest(resource + "/citas/" + seleccion.cita_id + "/estados")
-                          .then(validarHistorial)
+                          .then(validarHistorialCita)
                           .then(registros => {
-                            if (!registros.every(registro => typeof registro.fecha_inicio === "string" && typeof registro.fecha_fin === "string")) {
-                              throw new Error("La respuesta del historial de citas no es válida.");
-                            }
                             if (cerrado || version !== versionHistorialCita) return;
                             historialCita.closest(".dx-form-group").children(".dx-form-group-caption").text(`Estados - ${registros.length} actualizaciones`);
                             renderizarHistorial(historialCita, registros, registros.length ? "" : "No hay cambios de estado registrados.", true);
@@ -435,8 +444,11 @@ async function showDetail() {
   }
 }
 
-export function initSolicitudesGrid() {
-  if (grid) return;
+function initSolicitudesGrid() {
+  if (grid) {
+    if (profesional) void actualizar();
+    return;
+  }
   async function actualizar() {
     try {
       await actualizarSolicitudes(grid);
@@ -445,7 +457,7 @@ export function initSolicitudesGrid() {
     }
   }
   const edicion = createPersistentGridEditing(notifications, () => ({}), { update: "Solicitud actualizada" }, actualizar);
-  grid = $("#solicitudes-grid").dxDataGrid({
+  grid = $("#" + prefijo + "-grid").dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
     ...edicion,
@@ -505,7 +517,11 @@ export function initSolicitudesGrid() {
     },
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
-      load: () => apiRequest(resource),
+      load: async () => {
+        const registros = await (profesional ? listadoProfesional() : apiRequest(resource));
+        if (profesional && grid) grid.option("noDataText", "No hay solicitudes activas asignadas.");
+        return registros;
+      },
       update: async (key, values) => {
         const resultado = await apiRequest(resource + "/" + key, {
           method: "PUT", body: JSON.stringify(payload(values)),
@@ -534,7 +550,7 @@ export function initSolicitudesGrid() {
       },
     },
     editing: {
-      allowUpdating: tienePermiso("solicitudes", "modificar"),
+      allowUpdating: tienePermiso("solicitudes", "ver") && tienePermiso("solicitudes", "modificar"),
       mode: "popup",
       texts: { saveRowChanges: "Guardar", cancelRowChanges: "Cancelar" },
       form: {
@@ -600,7 +616,10 @@ export function initSolicitudesGrid() {
     },
     searchPanel: { visible: true, placeholder: "Buscar solicitud..." },
     errorRowEnabled: false,
-    onDataErrorOccurred: event => notifications.report(event.error),
+    onDataErrorOccurred: event => {
+      if (profesional) event.component.option("noDataText", "No fue posible cargar las solicitudes. " + (event.error?.message || String(event.error)));
+      notifications.report(event.error);
+    },
     onRowValidating: function (event) {
       if (event.brokenRules.length) notifications.error(event.brokenRules[0].message);
       else notifications.clear();
@@ -658,22 +677,24 @@ export function initSolicitudesGrid() {
     ],
   }).dxDataGrid("instance");
 
-  addGridAction("#solicitudes-actions", "refresh", "Actualizar", actualizar);
-  if (tienePermiso("solicitudes", "modificar")) editButton = addGridAction("#solicitudes-actions", "edit", "Modificar", function () {
+  const acciones = "#" + prefijo + "-actions";
+  const permisoSolicitud = accion => tienePermiso("solicitudes", "ver") && tienePermiso("solicitudes", accion);
+  addGridAction(acciones, "refresh", "Actualizar", actualizar);
+  if (permisoSolicitud("modificar")) editButton = addGridAction(acciones, "edit", "Modificar", function () {
     const index = grid.getRowIndexByKey(grid.getSelectedRowKeys()[0]);
     if (index >= 0) grid.editRow(index);
     else notify("Seleccione una solicitud visible para modificarla.", "warning");
   }, true);
-  if (tienePermiso("solicitudes", "consultar")) detailButton = addGridAction("#solicitudes-actions", "search", "Consultar", showDetail, true);
-  if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction("#solicitudes-actions", "attach", "Documentos", function () {
+  if (permisoSolicitud("consultar")) detailButton = addGridAction(acciones, "search", "Consultar", showDetail, true);
+  if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction(acciones, "attach", "Documentos", function () {
     const id = grid.getSelectedRowKeys()[0];
     if (id !== undefined) void abrirDocumentosSolicitud(id);
   }, true);
-  if (tienePermiso("solicitudes-gestiones", "ver")) gestionesButton = addGridAction("#solicitudes-actions", "comment", "Gestiones", function () {
+  if (tienePermiso("solicitudes-gestiones", "ver")) gestionesButton = addGridAction(acciones, "comment", "Gestiones", function () {
     const solicitud = grid.getSelectedRowsData()[0];
     if (solicitud) void abrirGestionesSolicitud({ ...solicitud });
   }, true);
-  if (tienePermiso("solicitudes", "exportar")) addGridAction("#solicitudes-actions", "exportxlsx", "Exportar a Excel", async function () {
+  if (permisoSolicitud("exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async function () {
     try {
       await exportDataGridToExcel(grid, "solicitudes-asesoria", "Solicitudes");
     } catch (error) {
@@ -681,3 +702,9 @@ export function initSolicitudesGrid() {
     }
   });
 }
+
+return initSolicitudesGrid;
+}
+
+export const initSolicitudesGrid = crearModuloSolicitudes("solicitudes", false);
+export const initSolicitudesProfesionalGrid = crearModuloSolicitudes("profesional-solicitudes", true);

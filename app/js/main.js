@@ -76,8 +76,13 @@ async function loadApplicationHtml() {
     "tipos-gestion",
     "tipos-contacto",
     "resultados-gestion",
+    "agenda",
     "solicitudes",
     "expedientes",
+    "profesional-agenda",
+    "profesional-solicitudes",
+    "profesional-expedientes",
+    "profesional-sesiones-csp",
   ];
   await Promise.all(pages.map(async function (page) {
     const response = await fetch("/siap/pages/" + page + ".html");

@@ -54,6 +54,12 @@
 .admin-page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .admin-page-header h2 { margin: 0; font-size: 20px; }
 .admin-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+#profesional-agenda-calendario .cita-seleccionada,
+#agenda-calendario .cita-seleccionada { outline: 3px solid #222; outline-offset: 2px; }
+.agenda-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.agenda-filtros > div:not(:last-child) { flex: 1 1 220px; min-width: 0; }
+.agenda-filtros-aplicados { margin-top: 12px; }
+.agenda-filtros-aplicados:empty { display: none; }
 .siap-modal-surface { isolation: isolate; }
 .siap-modal-tint {
   position: absolute;
@@ -107,6 +113,7 @@
 .solicitudes-estados-timeline span { margin-top: 4px; font-size: .8rem; }
 .solicitudes-consulta-tab-content { padding: 16px; }
 .solicitudes-consulta-agendo-cita { margin-top: 16px; }
+.solicitudes-consulta-historial { margin-top: 16px; }
 .documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
 .documentos-campos .dx-invalid-message { display: none; }
 .documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
