@@ -8,11 +8,13 @@ import { initAuditoriaGrid } from "./auditoria.js";
 import { initProfesionalesGrid } from "./profesionales.js";
 import { initSolicitudesGrid, initSolicitudesProfesionalGrid } from "./solicitudes.js";
 import { initAgendaGrid, initAgendaProfesionalGrid } from "./profesional-agenda.js";
+import { initDashboardIndicadores } from "./dashboard-indicadores.js";
 import { tienePermiso } from "./permisos.js";
 import { finalizarCargaInicial, iniciarCargaInicial, notify } from "./devextreme-config.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
+  "dashboard-indicadores": ["Dashboard", "Indicadores de asesoría psicológica"],
   usuarios: ["Usuarios", "Administración de cuentas"],
   roles: ["Roles", "Configuración de permisos"],
   auditoria: ["Auditoría", "Registro de operaciones"],
@@ -166,6 +168,7 @@ export function initNavigation(initialPageId = "dashboard") {
   $("#main-menu").dxTreeView({
     items: menuPermitido([
       { id: "dashboard", text: "Inicio", icon: "home" },
+      { id: "dashboard-indicadores", text: "Dashboard", icon: "chart" },
       {
         id: "configuracion",
         text: "Configuración",
@@ -267,10 +270,11 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|estados-solicitud|estados-cita|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
+    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|estados-solicitud|estados-cita|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
   );
   if (!match) return "dashboard";
-  return match[1] === "inicio" ? "dashboard" : match[1];
+  if (match[1] === "inicio") return "dashboard";
+  return match[1] === "dashboard" ? "dashboard-indicadores" : match[1];
 }
 
 export function navigate(pageId, updateUrl = true) {
@@ -283,7 +287,7 @@ export function navigate(pageId, updateUrl = true) {
   }
 
   if (updateUrl) {
-    const routeId = pageId === "dashboard" ? "inicio" : pageId;
+    const routeId = pageId === "dashboard" ? "inicio" : pageId === "dashboard-indicadores" ? "dashboard" : pageId;
     window.history.pushState({ page: pageId }, "", "/siap/admin/" + routeId);
   }
 
@@ -299,6 +303,7 @@ export function navigate(pageId, updateUrl = true) {
   if (pageId === "profesionales") initProfesionalesGrid();
   if (pageId === "solicitudes") initSolicitudesGrid();
   if (pageId === "agenda") initAgendaGrid();
+  if (pageId === "dashboard-indicadores") initDashboardIndicadores();
   if (pageId === "profesional-solicitudes") initSolicitudesProfesionalGrid();
   if (pageId === "profesional-agenda") initAgendaProfesionalGrid();
   if (pageId === "periodos") initPeriodosGrid();

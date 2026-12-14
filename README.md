@@ -27,6 +27,9 @@ Si conserva una versión anterior a esta configuración, actualice una vez con
 Ctrl+F5 después de reconstruir el contenedor.
 
 Al iniciar sesión, la aplicación abre la página Inicio.
+El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
+profesionales ficticios para demostración; no consulta ni representa datos reales.
+Los filtros actualizan el consolidado y el análisis de motivos.
 En el menú se muestra el nombre del usuario y, si tiene un profesional activo
 asociado, el cargo correspondiente. Se actualiza al recargar la aplicación o al
 cerrar sesión y volver a ingresar.

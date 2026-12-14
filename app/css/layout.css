@@ -207,3 +207,22 @@
 .content { padding: 24px 28px 40px; }
 .page { display: none; }
 .page.active { display: block; }
+.indicadores-aviso { border-left: 4px solid currentColor; }
+.indicadores-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.indicadores-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.indicadores-resumen .indicador-tarjeta { display: flex; flex-direction: column; gap: 10px; min-height: 120px; margin-top: 0; border-radius: 10px; }
+.indicador-tarjeta span { font-size: 13px; }
+.indicador-tarjeta strong { font-size: 30px; line-height: 1.15; }
+.indicadores-motivos { min-width: 0; }
+.indicadores-motivos h3 { margin: 0 0 8px; }
+.indicadores-motivos p { margin: 0 0 16px; }
+#indicadores-grafica { height: 330px; }

@@ -2,6 +2,7 @@ import { apiRequest } from "./api.js";
 import { getAuth } from "./session.js";
 
 const paginas = {
+  "dashboard-indicadores": [23, "dashboard", true],
   usuarios: [1, "usuarios"],
   roles: [2, "roles"],
   auditoria: [3, "auditoria"],
