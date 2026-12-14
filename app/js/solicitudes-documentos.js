@@ -6,6 +6,64 @@ const resource = "/admin/solicitudes-asesoria";
 const limite = 20 * 1024 * 1024;
 const notifications = createGridNotifications();
 
+export async function visualizarDocumento(base, documento) {
+  const carga = $("<div>").appendTo("body");
+  const indicador = carga.dxLoadPanel({
+    message: "Cargando documento...",
+    shading: true,
+    hideOnOutsideClick: false,
+    position: { of: window },
+  }).dxLoadPanel("instance");
+  try {
+    indicador.show();
+    const blob = await apiRequest(base + "/" + documento.id + "/contenido", { responseType: "blob" });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    if (blob.type.startsWith("image/") || blob.type === "application/pdf") {
+      enlace.target = "_blank";
+      enlace.rel = "noopener noreferrer";
+    } else {
+      enlace.download = documento.nombre_cargado;
+    }
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    notifications.error("No fue posible visualizar el documento: " + error.message);
+  } finally {
+    indicador.dispose();
+    carga.remove();
+  }
+}
+
+export function columnasDocumentos(onVisualizar) {
+  return [
+    { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
+    { dataField: "tipo", caption: "Tipo" },
+    {
+      caption: "Descargar", allowFiltering: false, allowSorting: false, allowGrouping: false,
+      cellTemplate: function (cell, info) {
+        $("<a>", { href: "#", text: "Visualizar" }).appendTo(cell).on("click", function (event) {
+          event.preventDefault();
+          void onVisualizar(info.data).catch(error => notifications.report(error));
+        });
+      },
+    },
+    { dataField: "usuario", caption: "Usuario", calculateCellValue: row => row.usuario || "Sin registrar" },
+    {
+      dataField: "activo", caption: "Estado", dataType: "string",
+      calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
+      cellTemplate: function (cell, info) {
+        $("<span>").addClass("documento-estado " + (info.data.activo ? "documento-estado-activo" : "documento-estado-eliminado"))
+          .text(info.value).appendTo(cell);
+      },
+    },
+    { dataField: "nombre_cargado", caption: "Archivo" },
+    { dataField: "descripcion", caption: "Descripción" },
+    { type: "buttons", visible: false, showInColumnChooser: false },
+  ];
+}
+
 export async function abrirDocumentosSolicitud(idSolicitud) {
   const puedeAgregar = tienePermiso("solicitudes-documentos", "adicionar");
   const puedeEliminar = tienePermiso("solicitudes-documentos", "eliminar");
@@ -208,62 +266,17 @@ export async function abrirDocumentosSolicitud(idSolicitud) {
             actualizarAcciones();
           }
         },
-        columns: [
-          { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
-          { dataField: "tipo", caption: "Tipo" },
-          {
-            caption: "Descargar", allowFiltering: false, allowSorting: false, allowGrouping: false,
-            cellTemplate: function (cell, info) {
-              $("<a>", { href: "#", text: "Visualizar" }).appendTo(cell).on("click", async function (event) {
-                event.preventDefault();
-                if (ocupada) return;
-                ocupada = true;
-                actualizarAcciones();
-                const carga = $("<div>").appendTo("body");
-                const indicador = carga.dxLoadPanel({
-                  message: "Cargando documento...",
-                  shading: true,
-                  hideOnOutsideClick: false,
-                  position: { of: window },
-                }).dxLoadPanel("instance");
-                try {
-                  indicador.show();
-                  const blob = await apiRequest(base + "/" + info.data.id + "/contenido", { responseType: "blob" });
-                  const url = URL.createObjectURL(blob);
-                  const enlace = document.createElement("a");
-                  enlace.href = url;
-                  if (blob.type.startsWith("image/") || blob.type === "application/pdf") {
-                    enlace.target = "_blank";
-                    enlace.rel = "noopener noreferrer";
-                  } else {
-                    enlace.download = info.data.nombre_cargado;
-                  }
-                  enlace.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 60000);
-                } catch (error) {
-                  notifications.error("No fue posible visualizar el documento: " + error.message);
-                } finally {
-                  indicador.dispose();
-                  carga.remove();
-                  ocupada = false;
-                  actualizarAcciones();
-                }
-              });
-            },
-          },
-          { dataField: "usuario", caption: "Usuario", calculateCellValue: row => row.usuario || "Sin registrar" },
-          {
-            dataField: "activo", caption: "Estado", dataType: "string",
-            calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
-            cellTemplate: function (cell, info) {
-              $("<span>").addClass("documento-estado " + (info.data.activo ? "documento-estado-activo" : "documento-estado-eliminado"))
-                .text(info.value).appendTo(cell);
-            },
-          },
-          { dataField: "nombre_cargado", caption: "Archivo" },
-          { dataField: "descripcion", caption: "Descripción" },
-          { type: "buttons", visible: false, showInColumnChooser: false },
-        ],
+        columns: columnasDocumentos(async documento => {
+          if (ocupada) return;
+          ocupada = true;
+          actualizarAcciones();
+          try {
+            await visualizarDocumento(base, documento);
+          } finally {
+            ocupada = false;
+            actualizarAcciones();
+          }
+        }),
       }).dxDataGrid("instance");
     },
   }).dxPopup("instance");

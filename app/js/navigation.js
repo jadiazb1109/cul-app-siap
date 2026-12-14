@@ -28,6 +28,10 @@ const titles = {
   cargos: ["Cargos", "Catálogo de cargos"],
   "motivos-solicitud": ["Motivos de solicitud", "Catálogo de motivos de solicitud"],
   "estados-solicitud": ["Estados de solicitud", "Catálogo de estados de solicitud"],
+  "estados-cita": ["Estados de cita", "Catálogo de estados de cita"],
+  "tipos-gestion": ["Tipos de gestión", "Catálogo de tipos de gestión"],
+  "tipos-contacto": ["Tipos de contacto", "Catálogo de tipos de contacto"],
+  "resultados-gestion": ["Resultados de gestión", "Catálogo de resultados de gestión"],
   solicitudes: ["Solicitudes", "Asesorías psicológicas"],
   expedientes: ["Expedientes", "Historia clínica psicológica"],
 };
@@ -47,7 +51,12 @@ const pageGroups = {
     "cargos",
     "motivos-solicitud",
     "estados-solicitud",
+    "estados-cita",
+    "tipos-gestion",
+    "tipos-contacto",
+    "resultados-gestion",
   ],
+  gestiones: ["tipos-gestion", "tipos-contacto", "resultados-gestion"],
   asesoria: ["solicitudes", "expedientes"],
 };
 
@@ -180,6 +189,18 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "cargos", text: "Cargos", icon: "detailslayout" },
           { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "taskhelpneeded" },
           { id: "estados-solicitud", text: "Estados de solicitud", icon: "bulletlist" },
+          { id: "estados-cita", text: "Estados de cita", icon: "bulletlist" },
+          {
+            id: "gestiones",
+            text: "Gestiones",
+            icon: "checklist",
+            expanded: false,
+            items: [
+              { id: "tipos-gestion", text: "Tipos de gestión", icon: "bulletlist" },
+              { id: "tipos-contacto", text: "Tipos de contacto", icon: "bulletlist" },
+              { id: "resultados-gestion", text: "Resultados de gestión", icon: "bulletlist" },
+            ],
+          },
         ],
       },
       {
@@ -229,7 +250,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|estados-solicitud|solicitudes|expedientes)\/?$/
+    /\/siap\/admin\/(inicio|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|motivos-solicitud|estados-solicitud|estados-cita|tipos-gestion|tipos-contacto|resultados-gestion|solicitudes|expedientes)\/?$/
   );
   if (!match) return "dashboard";
   return match[1] === "inicio" ? "dashboard" : match[1];

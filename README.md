@@ -166,7 +166,7 @@ seleccione un registro y pulse Consultar. La API comprueba los permisos
 
 El menú y las acciones usan la unión de permisos activos de los roles activos
 del usuario. Las páginas sin permisos configurados quedan visibles, salvo
-Profesionales y Estados de solicitud, que requieren configurar permisos; si hay
+Profesionales, Estados de solicitud y los catálogos de Gestiones, que requieren configurar permisos; si hay
 permisos configurados, cada acción requiere su código. Actualizar no tiene un
 permiso independiente. Los cambios se reflejan en la interfaz al recargar,
 aunque la API los aplica en cada solicitud. La exportación se realiza en el
@@ -187,11 +187,50 @@ motivo, la descripción del motivo, el profesional y los datos personales del so
 El selector de estado ofrece estados activos y conserva el valor histórico si
 se desactiva posteriormente. El modal de modificación muestra una línea de
 tiempo de cambios de estado con fecha y usuario. La consulta muestra el
-contenido completo. Los catálogos conservan las opciones inactivas para
+contenido en las pestañas Solicitud, Documentos, Gestiones y Citas.
+Solicitud incluye el historial de estados. Documentos permite visualizar o
+descargar los archivos. Al seleccionar una gestión o cita se muestran sus datos
+en solo lectura debajo de la grid; el detalle de gestión muestra el texto antes
+de «Agendó cita» e incluye la cita asociada cuando se agendó. También se
+conserva el detalle desplegable. Al seleccionar una cita se muestra su historial
+de estados y horarios, con fecha y usuario de cada actualización.
+Las tres últimas muestran únicamente registros activos; Documentos requiere
+`solicitudes_documentos:ver` y Gestiones y Citas requieren
+`solicitudes_gestiones:ver`. Los catálogos conservan las opciones inactivas para
 visualizar relaciones históricas. La página 11 usa `solicitudes_asesoria:ver`,
 `solicitudes_asesoria:modificar`, `solicitudes_asesoria:consultar` y `solicitudes_asesoria:exportar`; los
 permisos deben configurarse y asignarse a los roles en la base de datos.
 La fecha mostrada conserva la hora local registrada en PostgreSQL.
+
+El botón Gestiones abre el historial de la solicitud seleccionada. Con permiso
+para adicionar, permite registrar tipo, tipo de contacto, resultado, medio,
+agendó cita y gestión. El formulario muestra la fecha en solo lectura: al
+adicionar muestra la hora del equipo y, al consultar, la fecha guardada. La base
+de datos asigna automáticamente `fecha` y `created_at` al guardar; la fecha se
+muestra también en la grid. El usuario se toma de
+la sesión. Al marcar «Agendó cita» se completan prioridad, horario,
+profesional, estado y observaciones en el acordeón de la cita. La disponibilidad
+del profesional es informativa y permite guardar aun si existe un cruce.
+La cita nueva propone como inicio la fecha y hora actuales, y como fin
+30 minutos después; al cambiar el inicio, el fin vuelve a ajustarse a
+30 minutos después. Ambos valores se pueden modificar. Al volver a marcar
+«Agendó cita», el formulario de una cita nueva se limpia y se despliega.
+Las gestiones antiguas sin cita vinculada se conservan sin cambios.
+Se requieren `solicitudes_gestiones:ver` y, para adicionar,
+`solicitudes_gestiones:adicionar`; para desactivar una gestión se requiere
+`solicitudes_gestiones:eliminar`. La selección muestra sus datos en modo de
+consulta, y el detalle de la fila muestra la gestión completa. Las gestiones
+desactivadas permanecen visibles. La migración no asigna permisos a roles.
+Al eliminar una gestión con cita activa se confirma que también se desactivará.
+El catálogo de estados de cita está en Administración.
+El acordeón del modal muestra en solo lectura el tipo de solicitud y los datos
+del remitente y del solicitante en solo lectura. En el formulario de
+modificación se pueden cambiar la población y su programa o departamento,
+según la categoría de la población. Al cambiar de población se debe volver a
+seleccionar el programa o departamento.
+El formulario muestra el período actual en solo lectura y la grid muestra el
+período guardado. La API asigna el período vigente al guardar; las gestiones
+anteriores no tienen un período registrado.
 
 ## Motivos de solicitud
 
@@ -210,6 +249,14 @@ modificar, consultar y exportar el catálogo. La página 18 requiere el permiso
 `estados_solicitud:adicionar`, `estados_solicitud:modificar`,
 `estados_solicitud:consultar` o `estados_solicitud:exportar`. La migración no
 asigna permisos a roles. El catálogo no cambia los estados de las solicitudes.
+
+## Catálogos de gestiones
+
+En Administración > Gestiones están Tipos de gestión, Tipos de contacto y
+Resultados de gestión. Cada catálogo permite actualizar, adicionar, modificar,
+consultar y exportar según los permisos de las páginas 19, 20 y 21. Resultados
+de gestión incluye el campo booleano Gestión, activo por defecto. Los permisos
+no se asignan automáticamente a roles.
 
 ## Profesionales
 

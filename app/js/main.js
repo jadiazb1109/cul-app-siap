@@ -72,6 +72,10 @@ async function loadApplicationHtml() {
     "cargos",
     "motivos-solicitud",
     "estados-solicitud",
+    "estados-cita",
+    "tipos-gestion",
+    "tipos-contacto",
+    "resultados-gestion",
     "solicitudes",
     "expedientes",
   ];

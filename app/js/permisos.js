@@ -14,6 +14,7 @@ const paginas = {
   departamentos: [10, "departamentos"],
   solicitudes: [11, "solicitudes_asesoria"],
   "solicitudes-documentos": [11, "solicitudes_documentos", true],
+  "solicitudes-gestiones": [11, "solicitudes_gestiones", true],
   expedientes: [12, "expedientes"],
   prioridades: [13, "prioridades"],
   cargos: [14, "cargos"],
@@ -21,6 +22,10 @@ const paginas = {
   "tipos-documento": [16, "tipos_documentos"],
   "motivos-solicitud": [17, "motivos_solicitud"],
   "estados-solicitud": [18, "estados_solicitud", true],
+  "tipos-gestion": [19, "tipos_gestion", true],
+  "tipos-contacto": [20, "tipos_contacto", true],
+  "resultados-gestion": [21, "resultados_gestion", true],
+  "estados-cita": [22, "estados_citas", true],
 };
 
 let contexto;
