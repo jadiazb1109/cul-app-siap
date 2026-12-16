@@ -89,6 +89,12 @@
 .solicitud-asesoria-ancho-completo { grid-column: 1 / -1; }
 .solicitud-asesoria-dos-columnas { grid-column: span 2; }
 .solicitud-asesoria-nueva-fila { grid-column-start: 1; }
+.solicitud-asesoria-separador {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid currentColor;
+  font-size: 18px;
+}
 .solicitud-asesoria-acciones { display: grid; justify-items: center; gap: 10px; margin-top: 24px; }
 .solicitud-asesoria .dx-widget,
 .solicitud-asesoria .dx-texteditor-input { font-family: "Montserrat", "Segoe UI", Arial, sans-serif; }
