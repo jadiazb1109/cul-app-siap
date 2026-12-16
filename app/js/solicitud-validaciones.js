@@ -11,7 +11,7 @@ const departamento = ["#solicitud-departamento", "dxSelectBox", "El departamento
 const programa = ["#solicitud-programa", "dxSelectBox", "El programa es obligatorio."];
 const datosPersonales = [
   ["#solicitud-tipo-identificacion", "dxSelectBox", "El tipo de identificación es obligatorio.", "Tipo de identificación"],
-  ["#solicitud-identificacion", "dxTextBox", "La cédula es obligatoria.", "Cédula"],
+  ["#solicitud-identificacion", "dxTextBox", "El número de identificación es obligatorio.", "Número de identificación"],
   ["#solicitud-telefono", "dxTextBox", "El teléfono es obligatorio.", "Teléfono"],
   ["#solicitud-correo", "dxTextBox", "El correo electrónico es obligatorio.", "Correo electrónico"],
 ];
@@ -117,6 +117,7 @@ export function initValidacionesSolicitud() {
     const normalizada = descripcion.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
     esVoluntaria = normalizada === "VOLUNTARIA";
     esRemision = normalizada === "REMISION";
+    $("#solicitud-remitente-titulo, #solicitud-remitido-titulo").toggleClass("hidden", !esRemision);
     remisionFields.forEach(field => setVisible(field, esRemision));
     voluntariaFields.forEach(field => setVisible(field, esVoluntaria));
     datosPersonales.forEach(([selector, widget, , label]) => {

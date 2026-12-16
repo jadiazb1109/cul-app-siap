@@ -69,7 +69,7 @@ export async function initSolicitudAsesoria() {
     ["#solicitud-remite-telefono", "Remite teléfono *", "tel", 30],
     ["#solicitud-remite-correo", "Remite correo *", "email", 160],
     ["#solicitud-nombre", "Nombre completo *", "text", 180],
-    ["#solicitud-identificacion", "Cédula", "text", 40],
+    ["#solicitud-identificacion", "Número de identificación", "text", 40],
     ["#solicitud-telefono", "Teléfono", "tel", 30],
     ["#solicitud-correo", "Correo electrónico", "email", 160],
   ].forEach(([selector, label, mode, maxLength]) => {
