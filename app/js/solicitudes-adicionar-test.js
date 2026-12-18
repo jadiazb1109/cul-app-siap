@@ -135,8 +135,19 @@ export async function abrirAdicionarTest(solicitudId, profesional = false, corre
 
     async function enviarCorreo() {
       const opcion = opciones.find(item => item.id === selector.option("value"));
-      if (!opcion || opcion.aplicada || ocupada || !formularioCorreo.validate().isValid) return;
-      const destinatario = formularioCorreo.option("formData").correo.trim();
+      if (!opcion || opcion.aplicada || ocupada) return;
+      const editor = formularioCorreo.getEditor("correo");
+      const destinatario = String(editor.option("value") || "").trim();
+      editor.option("value", destinatario);
+      const validacion = DevExpress.validationEngine.validate(destinatario, [
+        { type: "required", message: "Ingrese el correo del solicitante." },
+        { type: "email", message: "Ingrese un correo electrónico válido." },
+      ]);
+      if (!validacion.isValid) {
+        notifications.error(validacion.brokenRule.message);
+        editor.focus();
+        return;
+      }
       ocupada = true;
       actualizar();
       try {
@@ -208,12 +219,8 @@ export async function abrirAdicionarTest(solicitudId, profesional = false, corre
         formularioCorreo = $("<div>").appendTo(panelCorreo).dxForm({
           formData: { correo: correoSolicitante || "" },
           items: [{
-            dataField: "correo", label: { visible: false, text: "Correo del solicitante" }, editorType: "dxTextBox",
-            editorOptions: { ...DEVEXTREME_CONFIG.textBox, mode: "email", maxLength: 160 },
-            validationRules: [
-              { type: "required", message: "Ingrese el correo del solicitante." },
-              { type: "email", message: "Ingrese un correo electrónico válido." },
-            ],
+            dataField: "correo", label: { visible: false, text: "Correo del solicitante *" }, editorType: "dxTextBox",
+            editorOptions: { ...DEVEXTREME_CONFIG.textBox, mode: "email", maxLength: 160, inputAttr: { "aria-required": "true" } },
           }],
         }).dxForm("instance");
         confirmarCorreo = $("<div>").appendTo(panelCorreo).dxButton({

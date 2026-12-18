@@ -125,6 +125,8 @@ export async function initSolicitudAsesoria() {
         limpiarValidacionesSolicitud();
         if (resultado.correo_enviado === true) {
           notify("Solicitud #" + resultado.id + " enviada correctamente. Se envió el correo de confirmación.", "success");
+        } else if (resultado.correo_desactivado === true) {
+          notify("Solicitud #" + resultado.id + " registrada. La notificación de confirmación está desactivada.", "warning", 20000);
         } else {
           notify("Solicitud #" + resultado.id + " registrada, pero no fue posible enviar el correo de confirmación. No vuelva a enviarla; contacte a Bienestar Universitario.", "warning", 20000);
         }

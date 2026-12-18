@@ -12,7 +12,8 @@ export function validarPruebasRealizadas(pruebas) {
     Number.isSafeInteger(item.id) && (item.nombre === null || typeof item.nombre === "string") &&
     typeof item.periodo === "string" && typeof item.fecha === "string" &&
     (item.usuario === null || typeof item.usuario === "string") && typeof item.realizada === "boolean" &&
-    typeof item.activo === "boolean")) {
+    typeof item.activo === "boolean" &&
+    (item.correo_destinatario === null || typeof item.correo_destinatario === "string"))) {
     throw new Error("La respuesta de pruebas realizadas no es válida.");
   }
   return pruebas;
@@ -303,6 +304,7 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
           { dataField: "usuario", caption: "Usuario", calculateCellValue: item => item.usuario || "Sin registrar" },
           { dataField: "realizada", caption: "Realizada", calculateCellValue: item => item.realizada ? "REALIZADA" : "PENDIENTE" },
           columnaEstadoActivo(),
+          { dataField: "correo_destinatario", caption: "Correo enviado", calculateCellValue: item => item.correo_destinatario || "No registrado" },
         ],
         noDataText: "No hay test registrados.",
         onSelectionChanged: () => {

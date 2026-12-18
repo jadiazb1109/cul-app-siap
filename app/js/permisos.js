@@ -6,6 +6,7 @@ const paginas = {
   "estados-civil": [24, "estados_civil", true],
   generos: [25, "generos", true],
   "estados-expediente": [26, "estados_expediente", true],
+  notificaciones: [27, "notificaciones", true],
   usuarios: [1, "usuarios"],
   roles: [2, "roles"],
   auditoria: [3, "auditoria"],

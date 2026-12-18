@@ -22,6 +22,7 @@ let opcionesPromise;
 let solicitudEditandoId;
 let editando = false;
 let categoriaEditando;
+let tipoEditando;
 let asignacionesOriginales;
 let historialContainer;
 let historialEstados = [];
@@ -128,6 +129,13 @@ const catalogos = [periodos, prioridades, motivos, estados, profesionales, tipos
 const descripcion = item => item ? item.descripcion + (item.activo === false ? " (inactivo)" : "") : "";
 const lookup = store => ({ dataSource: store, valueExpr: "id", displayExpr: descripcion });
 const requerido = message => [{ type: "required", message }];
+const obligatorioPorTipo = campo => tipoEditando === "VOLUNTARIA" ||
+  (campo === "correo" && tipoEditando !== "REMISION");
+const requeridoPorTipo = (campo, message) => [{
+  type: "custom", ignoreEmptyValue: false, reevaluate: true, message,
+  validationCallback: event => !obligatorioPorTipo(campo) ||
+    (typeof event.value === "string" ? Boolean(event.value.trim()) : event.value != null),
+}];
 
 function limpiarCacheCatalogos() {
   opcionesPromise = null;
@@ -251,7 +259,7 @@ async function showDetail() {
                     { ...field("programa", "Programa", 4), visible: row.poblacion_categoria === "PROGRAMA" },
                     { ...field("departamento", "Departamento", 4), visible: row.poblacion_categoria === "DEPARTAMENTO" },
                     field("nombre_completo", "Nombre completo", 6),
-                    field("tipo_identificacion", "Tipo de identificación", 3), field("numero_identificacion", "Cédula", 3),
+                    field("tipo_identificacion", "Tipo de identificación", 3), field("numero_identificacion", "Número de identificación", 3),
                     field("telefono", "Teléfono", 3), field("correo", "Correo electrónico", 3),
                   ] },
                   { dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox", editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } },
@@ -296,6 +304,7 @@ async function showDetail() {
                   { dataField: "fecha", caption: "Fecha" },
                   { dataField: "usuario", caption: "Usuario", calculateCellValue: prueba => prueba.usuario || "Sin registrar" },
                   { dataField: "realizada", caption: "Realizada", calculateCellValue: prueba => prueba.realizada ? "REALIZADA" : "PENDIENTE" },
+                  { dataField: "correo_destinatario", caption: "Correo enviado", calculateCellValue: prueba => prueba.correo_destinatario || "No registrado" },
                 ],
                 selection: { mode: "single" },
                 onSelectionChanged: async event => {
@@ -516,6 +525,17 @@ function initSolicitudesGrid() {
     ...DEVEXTREME_CONFIG.dataGrid,
     ...DEVEXTREME_CONFIG.dataGridList,
     ...edicion,
+    onSaving: function (event) {
+      const popup = event.component.element().find(".dx-datagrid-edit-popup").dxPopup("instance");
+      const form = $(popup.content()).find(".dx-form").dxForm("instance");
+      const validacion = form.validate();
+      if (!validacion.isValid) {
+        event.cancel = true;
+        notifications.error(validacion.brokenRules[0]?.message || "Revise los campos de la solicitud.");
+        return;
+      }
+      edicion.onSaving(event);
+    },
     onEditingStart: function (event) {
       editando = true;
       edicion.onEditingStart(event);
@@ -528,8 +548,8 @@ function initSolicitudesGrid() {
         departamento_id: event.data.departamento_id,
       };
       void cargarHistorial(solicitudEditandoId);
-      const tipo = (event.data.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-      event.component.option("editing.form.items[1].visible", tipo === "REMISION");
+      tipoEditando = (event.data.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+      event.component.option("editing.form.items[1].visible", tipoEditando === "REMISION");
     },
     onEditorPreparing: function (event) {
       prepareModalGridEditor(event);
@@ -625,6 +645,9 @@ function initSolicitudesGrid() {
         customizeItem: function (item) {
           if (item.dataField === "programa_id") item.visible = categoriaEditando === "PROGRAMA";
           if (item.dataField === "departamento_id") item.visible = categoriaEditando === "DEPARTAMENTO";
+          if (["tipo_identificacion_id", "numero_identificacion", "telefono", "correo"].includes(item.dataField)) {
+            item.cssClass = obligatorioPorTipo(item.dataField) ? "solicitudes-campo-obligatorio" : "";
+          }
         },
         items: [
           { itemType: "group", colCount: 3, items: [
@@ -738,10 +761,10 @@ function initSolicitudesGrid() {
         validationRules: [{ type: "custom", ignoreEmptyValue: false, reevaluate: true, message: "El departamento es obligatorio.", validationCallback: event => categoriaEditando !== "DEPARTAMENTO" || !!event.value }],
       },
       { dataField: "nombre_completo", caption: "Nombre completo", editorOptions: { maxLength: 180 }, validationRules: requerido("El nombre completo es obligatorio.") },
-      { dataField: "tipo_identificacion_id", caption: "Tipo de identificación", lookup: lookup(tiposIdentificacion) },
-      { dataField: "numero_identificacion", caption: "Cédula", editorOptions: { maxLength: 40 } },
-      { dataField: "telefono", caption: "Teléfono", editorOptions: { maxLength: 30, mode: "tel" } },
-      { dataField: "correo", caption: "Correo electrónico", editorOptions: { maxLength: 160, mode: "email" }, validationRules: [{ type: "email", message: "Ingrese un correo electrónico válido." }] },
+      { dataField: "tipo_identificacion_id", caption: "Tipo de identificación", lookup: lookup(tiposIdentificacion), validationRules: requeridoPorTipo("tipo_identificacion_id", "El tipo de identificación es obligatorio.") },
+      { dataField: "numero_identificacion", caption: "Número de identificación", editorOptions: { maxLength: 40 }, validationRules: requeridoPorTipo("numero_identificacion", "El número de identificación es obligatorio.") },
+      { dataField: "telefono", caption: "Teléfono", editorOptions: { maxLength: 30, mode: "tel" }, validationRules: requeridoPorTipo("telefono", "El teléfono es obligatorio.") },
+      { dataField: "correo", caption: "Correo electrónico", editorOptions: { maxLength: 160, mode: "email" }, validationRules: [...requeridoPorTipo("correo", "El correo electrónico es obligatorio."), { type: "email", message: "Ingrese un correo electrónico válido." }] },
       { type: "buttons", visible: false, showInColumnChooser: false },
     ],
   }).dxDataGrid("instance");
