@@ -61,6 +61,7 @@ async function loadApplicationHtml() {
     "roles",
     "auditoria",
     "profesionales",
+    "notificaciones",
     "periodos",
     "tipos-identificacion",
     "tipos-solicitud",

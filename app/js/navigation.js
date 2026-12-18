@@ -12,6 +12,7 @@ import { initDashboardIndicadores } from "./dashboard-indicadores.js";
 import { initExpedientesGrid } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
 import { iniciarCargaPagina, notify } from "./devextreme-config.js";
+import { initNotificacionesGrid } from "./notificaciones.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
@@ -20,6 +21,7 @@ const titles = {
   roles: ["Roles", "Configuración de permisos"],
   auditoria: ["Auditoría", "Registro de operaciones"],
   profesionales: ["Profesionales", "Administración de profesionales"],
+  notificaciones: ["Notificaciones", "Administración de notificaciones"],
   periodos: ["Períodos", "Administración académica"],
   "tipos-identificacion": ["Tipos de identificación", "Catálogo de documentos"],
   "tipos-solicitud": ["Tipos de solicitud", "Catálogo de solicitudes"],
@@ -49,7 +51,7 @@ const titles = {
 };
 
 const pageGroups = {
-  configuracion: ["usuarios", "roles", "auditoria", "profesionales"],
+  configuracion: ["usuarios", "roles", "auditoria", "profesionales", "notificaciones"],
   administracion: [
     "periodos",
     "tipos-identificacion",
@@ -71,7 +73,6 @@ const pageGroups = {
     "tipos-contacto",
     "resultados-gestion",
   ],
-  gestiones: ["tipos-gestion", "tipos-contacto", "resultados-gestion"],
   asesoria: ["agenda", "solicitudes", "expedientes", "profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp"],
   "profesional-menu": ["profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp"],
 };
@@ -199,6 +200,7 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "roles", text: "Roles", icon: "key" },
           { id: "auditoria", text: "Auditoría", icon: "clock" },
           { id: "profesionales", text: "Profesionales", icon: "runner" },
+          { id: "notificaciones", text: "Notificaciones", icon: "email" },
         ],
       },
       {
@@ -207,33 +209,25 @@ export function initNavigation(initialPageId = "dashboard") {
         icon: "product",
         expanded: false,
         items: [
-          { id: "periodos", text: "Períodos", icon: "event" },
-          { id: "tipos-identificacion", text: "Tipos de identificación", icon: "card" },
-          { id: "tipos-solicitud", text: "Tipos de solicitud", icon: "contains" },
-          { id: "tipos-remision", text: "Tipos de remisión", icon: "redo" },
-          { id: "tipos-documento", text: "Tipos de documentos", icon: "columnchooser" },
-          { id: "poblaciones", text: "Poblaciones", icon: "group" },
-          { id: "programas", text: "Programas", icon: "box" },
+          { id: "cargos", text: "Cargos", icon: "map" },
           { id: "departamentos", text: "Departamentos", icon: "map" },
-          { id: "prioridades", text: "Prioridades", icon: "clock" },
-          { id: "cargos", text: "Cargos", icon: "detailslayout" },
-          { id: "estados-civil", text: "Estados civiles", icon: "bulletlist" },
-          { id: "generos", text: "Géneros", icon: "bulletlist" },
-          { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "taskhelpneeded" },
-          { id: "estados-solicitud", text: "Estados de solicitud", icon: "bulletlist" },
-          { id: "estados-cita", text: "Estados de cita", icon: "bulletlist" },
-          { id: "estados-expediente", text: "Estados de expediente", icon: "bulletlist" },
-          {
-            id: "gestiones",
-            text: "Gestiones",
-            icon: "checklist",
-            expanded: false,
-            items: [
-              { id: "tipos-gestion", text: "Tipos de gestión", icon: "bulletlist" },
-              { id: "tipos-contacto", text: "Tipos de contacto", icon: "bulletlist" },
-              { id: "resultados-gestion", text: "Resultados de gestión", icon: "bulletlist" },
-            ],
-          },
+          { id: "estados-civil", text: "Estados civiles", icon: "map" },
+          { id: "estados-cita", text: "Estados de cita", icon: "map" },
+          { id: "estados-expediente", text: "Estados de expediente", icon: "map" },
+          { id: "estados-solicitud", text: "Estados de solicitud", icon: "map" },
+          { id: "generos", text: "Géneros", icon: "map" },
+          { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "map" },
+          { id: "periodos", text: "Períodos", icon: "map" },
+          { id: "poblaciones", text: "Poblaciones", icon: "map" },
+          { id: "prioridades", text: "Prioridades", icon: "map" },
+          { id: "programas", text: "Programas", icon: "map" },
+          { id: "resultados-gestion", text: "Resultados de gestión", icon: "map" },
+          { id: "tipos-contacto", text: "Tipos de contacto", icon: "map" },
+          { id: "tipos-documento", text: "Tipos de documentos", icon: "map" },
+          { id: "tipos-gestion", text: "Tipos de gestión", icon: "map" },
+          { id: "tipos-identificacion", text: "Tipos de identificación", icon: "map" },
+          { id: "tipos-remision", text: "Tipos de remisión", icon: "map" },
+          { id: "tipos-solicitud", text: "Tipos de solicitud", icon: "map" },
         ],
       },
       {
@@ -293,7 +287,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
+    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|notificaciones|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
   );
   if (!match) return "dashboard";
   if (match[1] === "inicio") return "dashboard";
@@ -335,6 +329,7 @@ export function navigate(pageId, updateUrl = true) {
     if (pageId === "usuarios") inicializacion = initUsuariosGrid();
     if (pageId === "auditoria") inicializacion = initAuditoriaGrid();
     if (pageId === "profesionales") inicializacion = initProfesionalesGrid();
+    if (pageId === "notificaciones") inicializacion = initNotificacionesGrid();
     if (pageId === "solicitudes") inicializacion = initSolicitudesGrid();
     if (pageId === "agenda") inicializacion = initAgendaGrid();
     if (pageId === "expedientes") inicializacion = initExpedientesGrid();

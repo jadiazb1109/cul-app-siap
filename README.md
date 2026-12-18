@@ -34,6 +34,19 @@ Al iniciar sesión, la aplicación abre la página Inicio.
 El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
 profesionales ficticios para demostración; no consulta ni representa datos reales.
 Los filtros actualizan el consolidado y el análisis de motivos.
+En Configuración, Notificaciones permite consultar, exportar, modificar la
+plantilla HTML y el estado, y asignar correos de copia según los permisos.
+El editor permite alternar entre el código HTML y una vista previa aislada;
+esta muestra las variables sin sustituir.
+Las variables de solicitud dependen de su tipo y no incluyen las respuestas de
+pruebas psicológicas. Solo se envían los datos cuyas variables se incluyan en
+la plantilla.
+Al guardar se confirma y reemplaza la lista completa de destinatarios. Las
+notificaciones iniciales controlan los correos de solicitudes por remisión y
+voluntarias, test pendientes, creación de usuario y restablecimiento de
+contraseña. Las copias del test reciben su enlace personal completo y las de
+usuario reciben la contraseña temporal. El detalle de la tabla requiere permiso
+de consultar o asignar.
 En el menú se muestra el nombre del usuario y, si tiene un profesional activo
 asociado, el cargo correspondiente. Se actualiza al recargar la aplicación o al
 cerrar sesión y volver a ingresar.
@@ -191,6 +204,9 @@ Las solicitudes se agrupan inicialmente por profesional y muestran su cantidad
 en cada grupo, incluyendo las que aún no tienen profesional asignado.
 La modificación permite cambiar la asignación de período, prioridad, estado y
 motivo, la descripción del motivo, el profesional y los datos personales del solicitante.
+Al guardar se validan los campos obligatorios según el tipo de solicitud; en
+las voluntarias se requieren tipo y número de identificación, teléfono y correo.
+El primer error se muestra en una notificación sobre el modal.
 El selector de estado ofrece estados activos y conserva el valor histórico si
 se desactiva posteriormente. El modal de modificación muestra una línea de
 tiempo de cambios de estado con fecha y usuario. La consulta muestra el
