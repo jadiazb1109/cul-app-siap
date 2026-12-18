@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, conCargaNormal, createGridNotifications } from "./devextreme-config.js";
 import { abrirExpedienteDesdeSolicitud } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
 
@@ -14,7 +14,7 @@ export async function abrirAsignacionExpediente(solicitud, actualizar) {
   const base = `/admin/solicitudes-asesoria/${solicitud.id}`;
   let asignado;
   try {
-    const resultado = await conCargaInicial(() => apiRequest(`${base}/expediente`));
+    const resultado = await conCargaNormal(() => apiRequest(`${base}/expediente`));
     if (!resultado || (resultado.expediente !== null && !expedienteValido(resultado.expediente))) {
       throw new Error("La respuesta del expediente asignado no es válida.");
     }

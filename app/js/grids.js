@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createExpandableGridDetail, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons, withButtonLoading } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaNormal, createExpandableGridDetail, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons, withButtonLoading } from "./devextreme-config.js";
 import { getAuthUserId } from "./session.js";
 import { createUsuariosRolesAction } from "./usuarios-roles.js";
 import { tienePermiso } from "./permisos.js";
@@ -46,7 +46,7 @@ async function showDetail() {
 
   detailButton.option("disabled", true);
   try {
-    const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
+    const row = await conCargaNormal(() => apiRequest(resource + "/" + key));
     if (!detailPopup) {
       detailPopup = $("<div>").appendTo("body").dxPopup({
         ...DEVEXTREME_CONFIG.gridPopup,

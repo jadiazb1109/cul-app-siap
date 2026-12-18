@@ -1,4 +1,5 @@
 import { clearAuth, getAuth } from "./session.js";
+import { conCargaPeticion } from "./devextreme-config.js";
 
 const configuredApiBaseUrl =
   (window.SIAP_CONFIG && window.SIAP_CONFIG.apiBaseUrl) || "/api";
@@ -8,6 +9,12 @@ export const apiBaseUrl = window.location.pathname === "/siap"
   : configuredApiBaseUrl;
 
 export async function apiRequest(path, options) {
+  const { mostrarCarga = true, ...resto } = options || {};
+  const solicitar = () => realizarPeticion(path, resto);
+  return mostrarCarga ? conCargaPeticion(solicitar) : solicitar();
+}
+
+async function realizarPeticion(path, options) {
   const auth = getAuth();
   const { responseType, ...requestOptions } = options || {};
   const headers = Object.assign(

@@ -114,6 +114,35 @@
 .solicitudes-consulta-tab-content { padding: 16px; }
 .solicitudes-consulta-agendo-cita { margin-top: 16px; }
 .solicitudes-consulta-historial { margin-top: 16px; }
+.solicitud-resultados-contenido { padding: 18px; }
+.solicitud-resultados-contenido > .dx-button { margin-top: 14px; }
+.solicitud-test-acciones { margin-bottom: 16px; }
+.solicitud-test-opciones-acciones { margin-top: 16px; }
+.solicitud-test-correo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 32px; }
+.solicitud-test-correo > .dx-form { flex: 1 1 240px; min-width: 0; }
+.solicitud-resultados-separador { margin: 24px 0 0; padding-bottom: 8px; border-bottom: 1px solid currentColor; font-size: 18px; }
+.solicitud-resultados-lista { margin-top: 16px; }
+.solicitud-resultados-carga { display: flex; align-items: center; gap: 10px; }
+.solicitud-resultados-indicador { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: solicitud-resultados-girar .8s linear infinite; }
+@keyframes solicitud-resultados-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .solicitud-resultados-indicador { animation: none; } }
+.solicitud-resultado-escala { margin-bottom: 20px; }
+.solicitud-resultado-titulo { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 6px; }
+.solicitud-resultado-puntaje { margin-left: auto; text-align: right; }
+.solicitud-resultado-barra { position: relative; display: flex; height: 24px; overflow: hidden; border-radius: 3px; }
+.solicitud-resultado-tramo { position: absolute; top: 0; bottom: 0; opacity: .2; border-right: 1px solid currentColor; }
+.solicitud-resultado-valor { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 3px; }
+.solicitud-resultado-marcador { position: absolute; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); background: #1b2633; border: 1px solid #fff; box-sizing: border-box; }
+.solicitud-resultado-marcas { position: relative; height: 20px; border-top: 1px solid currentColor; margin-top: 4px; font-size: .8rem; }
+.solicitud-resultado-marcas span { position: absolute; top: 2px; transform: translateX(-50%); }
+.solicitud-resultado-marcas .primera { transform: none; }
+.solicitud-resultado-marcas .ultima { transform: translateX(-100%); }
+.solicitud-resultado-nivel { font-size: .85rem; }
+.solicitud-resultado-leyenda { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; }
+.solicitud-resultado-leyenda span { white-space: nowrap; }
+.solicitud-resultado-leyenda i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; }
+.solicitud-resultado-aviso { font-size: .85rem; }
+.solicitud-resultado-interpretacion p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
 .documentos-campos .dx-invalid-message { display: none; }
 .documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }

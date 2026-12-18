@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, finalizarCargaInicial, iniciarCargaInicial } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, finalizarCargaNormal, iniciarCargaNormal } from "./devextreme-config.js";
 
 export function createUsuariosRolesAction(usuariosGrid, actions, notifications, onAssigned) {
   let button;
@@ -38,7 +38,7 @@ export function createUsuariosRolesAction(usuariosGrid, actions, notifications, 
 
     loading = true;
     updateSelection();
-    iniciarCargaInicial();
+    iniciarCargaNormal();
     try {
       const [activos, asignados] = await Promise.all([
         apiRequest("/admin/roles-activos"),
@@ -89,7 +89,7 @@ export function createUsuariosRolesAction(usuariosGrid, actions, notifications, 
     } catch (error) {
       notifications.report(error);
     } finally {
-      finalizarCargaInicial();
+      finalizarCargaNormal();
       loading = false;
       updateSelection();
     }

@@ -1,10 +1,28 @@
 const FORM_LABEL_MODE = "static";
 
 let cargasIniciales = 1;
+let cargasNormales = 0;
+let panelCargaNormal;
+let cargaPagina;
+
+function actualizarCargaNormal() {
+  const visible = cargasNormales > 0 && cargasIniciales === 0;
+  if (visible && !panelCargaNormal) {
+    panelCargaNormal = $("<div>").appendTo("body").dxLoadPanel({
+      message: "Procesando...",
+      shading: true,
+      hideOnOutsideClick: false,
+      position: { of: window },
+      animation: { show: null, hide: null },
+    }).dxLoadPanel("instance");
+  }
+  if (panelCargaNormal) panelCargaNormal.option("visible", visible);
+}
 
 export function iniciarCargaInicial() {
   if (cargasIniciales === 0) window.dispatchEvent(new Event("siap:carga-inicial:iniciar"));
   cargasIniciales++;
+  actualizarCargaNormal();
   document.getElementById("carga-inicial").classList.remove("hidden");
 }
 
@@ -12,15 +30,64 @@ export function finalizarCargaInicial() {
   if (cargasIniciales > 0 && --cargasIniciales === 0) {
     document.getElementById("carga-inicial").classList.add("hidden");
     window.dispatchEvent(new Event("siap:carga-inicial:finalizar"));
+    actualizarCargaNormal();
   }
 }
 
-export async function conCargaInicial(action) {
-  iniciarCargaInicial();
+export function iniciarCargaNormal() {
+  cargasNormales++;
+  actualizarCargaNormal();
+}
+
+export function finalizarCargaNormal() {
+  if (cargasNormales > 0) cargasNormales--;
+  actualizarCargaNormal();
+}
+
+export async function conCargaNormal(action) {
+  iniciarCargaNormal();
   try {
     return await action();
   } finally {
+    finalizarCargaNormal();
+  }
+}
+
+export function iniciarCargaPagina() {
+  iniciarCargaInicial();
+  const pagina = { pendientes: 0, lista: false, cerrada: false, temporizador: null };
+  cargaPagina = pagina;
+  const cerrar = () => {
+    if (pagina.cerrada) return;
+    pagina.cerrada = true;
+    clearTimeout(pagina.temporizador);
+    if (cargaPagina === pagina) cargaPagina = null;
     finalizarCargaInicial();
+  };
+  pagina.comprobar = () => {
+    clearTimeout(pagina.temporizador);
+    if (!pagina.cerrada && pagina.lista && pagina.pendientes === 0) {
+      pagina.temporizador = setTimeout(() => {
+        if (pagina.lista && pagina.pendientes === 0) cerrar();
+      }, 0);
+    }
+  };
+  return {
+    completar() { pagina.lista = true; pagina.comprobar(); },
+    cancelar: cerrar,
+  };
+}
+
+export async function conCargaPeticion(action) {
+  const pagina = cargaPagina;
+  if (!pagina || pagina.cerrada) return conCargaNormal(action);
+  pagina.pendientes++;
+  pagina.comprobar();
+  try {
+    return await action();
+  } finally {
+    pagina.pendientes--;
+    pagina.comprobar();
   }
 }
 
@@ -89,6 +156,17 @@ export const DEVEXTREME_CONFIG = Object.freeze({
     },
   },
 });
+
+export function columnaEstadoActivo() {
+  return {
+    dataField: "activo", caption: "Estado", dataType: "string",
+    calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
+    cellTemplate: function (cell, info) {
+      $("<span>").addClass("documento-estado " + (info.data.activo ? "documento-estado-activo" : "documento-estado-eliminado"))
+        .text(info.value).appendTo(cell);
+    },
+  };
+}
 
 export function tintModalBackground(event) {
   const surface = event.component.content().parent();

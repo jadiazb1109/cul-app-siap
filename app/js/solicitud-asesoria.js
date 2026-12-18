@@ -1,8 +1,11 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, notify } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, conCargaNormal, notify } from "./devextreme-config.js";
 import { initAccesibilidadSolicitud, restaurarSolicitud } from "./solicitud-accesibilidad.js";
 import { initCatalogosSolicitud } from "./solicitud-catalogos.js";
-import { initValidacionesSolicitud, limpiarValidacionesSolicitud, validarSolicitud } from "./solicitud-validaciones.js";
+import { esSolicitudVoluntaria, initValidacionesSolicitud, limpiarValidacionesSolicitud, validarSolicitud } from "./solicitud-validaciones.js";
+import { abrirPruebaSolicitud } from "./solicitud-prueba.js";
+
+const PRUEBA_SOLICITUD_VOLUNTARIA_ID = 1;
 
 const campos = [
   ["#solicitud-tipo", "dxSelectBox"],
@@ -56,6 +59,7 @@ function datosSolicitud() {
 }
 
 export async function initSolicitudAsesoria() {
+  const estadoPrueba = { respuestas: new Map(), seccion: null };
   $("#solicitud-iniciar-sesion").dxButton({
     ...DEVEXTREME_CONFIG.button,
     text: "Inicio de sesión",
@@ -103,23 +107,40 @@ export async function initSolicitudAsesoria() {
     toolbar.inert = true;
     form.setAttribute("aria-busy", "true");
     button.option("disabled", true);
-    let guardada = false;
-    try {
-      const resultado = await apiRequest("/general/solicitudes-asesoria", { method: "POST", body: JSON.stringify(datos) });
-      guardada = true;
-      campos.forEach(([selector, widget]) => {
-        $(selector)[widget]("instance").option("value", widget === "dxCheckBox" ? false : null);
-      });
-      limpiarValidacionesSolicitud();
-      if (resultado.correo_enviado === true) {
-        notify("Solicitud #" + resultado.id + " enviada correctamente. Se envió el correo de confirmación.", "success");
-      } else {
-        notify("Solicitud #" + resultado.id + " registrada, pero no fue posible enviar el correo de confirmación. No vuelva a enviarla; contacte a Bienestar Universitario.", "warning", 20000);
+    async function enviar(respuestas) {
+      let guardada = false;
+      try {
+        const confirmado = await DevExpress.ui.dialog.confirm(
+          "¿Está seguro de enviar la solicitud?", "Confirmar envío",
+        );
+        if (!confirmado) return false;
+        const cuerpo = respuestas ? { ...datos, prueba_respuestas: respuestas } : datos;
+        const resultado = await conCargaNormal(() =>
+          apiRequest("/general/solicitudes-asesoria", { method: "POST", body: JSON.stringify(cuerpo) }),
+        );
+        guardada = true;
+        campos.forEach(([selector, widget]) => {
+          $(selector)[widget]("instance").option("value", widget === "dxCheckBox" ? false : null);
+        });
+        limpiarValidacionesSolicitud();
+        if (resultado.correo_enviado === true) {
+          notify("Solicitud #" + resultado.id + " enviada correctamente. Se envió el correo de confirmación.", "success");
+        } else {
+          notify("Solicitud #" + resultado.id + " registrada, pero no fue posible enviar el correo de confirmación. No vuelva a enviarla; contacte a Bienestar Universitario.", "warning", 20000);
+        }
+        return true;
+      } catch (error) {
+        notify(guardada
+          ? "La solicitud se guardó, pero no fue posible limpiar el formulario: " + error.message
+          : "No fue posible confirmar el envío. Verifique antes de volver a enviarlo: " + error.message, "error");
+        return guardada;
       }
+    }
+    try {
+      if (esSolicitudVoluntaria()) await abrirPruebaSolicitud(enviar, estadoPrueba, PRUEBA_SOLICITUD_VOLUNTARIA_ID);
+      else await enviar();
     } catch (error) {
-      notify(guardada
-        ? "La solicitud se guardó, pero no fue posible limpiar el formulario: " + error.message
-        : "No fue posible confirmar el envío. Verifique antes de volver a enviarlo: " + error.message, "error");
+      notify("No fue posible abrir la prueba: " + error.message, "error");
     } finally {
       enviando = false;
       form.inert = false;
@@ -137,6 +158,12 @@ export async function initSolicitudAsesoria() {
   try {
     const catalogosCargados = await initCatalogosSolicitud();
     initValidacionesSolicitud();
+    $("#solicitud-tipo").dxSelectBox("instance").on("valueChanged", event => {
+      if (event.previousValue !== event.value) {
+        estadoPrueba.respuestas.clear();
+        estadoPrueba.seccion = null;
+      }
+    });
     restaurarSolicitud({ conservarBorrador: !catalogosCargados });
     $("#solicitud-enviar").dxButton("instance").option("disabled", !catalogosCargados);
   } finally {

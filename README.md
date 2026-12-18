@@ -26,6 +26,10 @@ El navegador debe revalidar los archivos de la aplicación con el servidor.
 Si conserva una versión anterior a esta configuración, actualice una vez con
 Ctrl+F5 después de reconstruir el contenedor.
 
+La carga inicial de cada página muestra la animación principal. Las consultas
+posteriores, la preparación de modales y las operaciones con la API muestran
+un indicador de carga normal hasta recibir la respuesta.
+
 Al iniciar sesión, la aplicación abre la página Inicio.
 El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
 profesionales ficticios para demostración; no consulta ni representa datos reales.

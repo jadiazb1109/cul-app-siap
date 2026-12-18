@@ -11,7 +11,7 @@ import { initAgendaGrid, initAgendaProfesionalGrid } from "./profesional-agenda.
 import { initDashboardIndicadores } from "./dashboard-indicadores.js";
 import { initExpedientesGrid } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
-import { finalizarCargaInicial, iniciarCargaInicial, notify } from "./devextreme-config.js";
+import { iniciarCargaPagina, notify } from "./devextreme-config.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
@@ -81,27 +81,40 @@ let personalizacionMenuInstance = null;
 let mainMenuInitialized = false;
 let cancelarCargaPagina;
 
-function esperarCargaGrid(pageId) {
+function esperarCargaGrid(pageId, completar) {
   const element = $("#" + pageId + "-grid");
-  if (!element.hasClass("dx-datagrid")) return;
-  const grid = element.dxDataGrid("instance");
+  const grid = element.length && DevExpress.ui.dxDataGrid.getInstance(element[0]);
+  if (!grid) {
+    completar();
+    return () => {};
+  }
   const source = grid.getDataSource();
-  if (!source || source.isLoaded()) return;
+  if (!source || (source.isLoaded() && !source.isLoading())) {
+    completar();
+    return () => {};
+  }
 
-  iniciarCargaInicial();
   const finalizar = () => {
     grid.off("contentReady", alRenderizar);
     source.off("loadError", finalizar);
-    cancelarCargaPagina = null;
-    finalizarCargaInicial();
+    source.off("loadingChanged", alCambiarCarga);
+    completar();
   };
   const alRenderizar = () => {
-    if (source.isLoaded()) finalizar();
+    if (source.isLoaded() && !source.isLoading()) finalizar();
   };
-  cancelarCargaPagina = finalizar;
+  const alCambiarCarga = cargando => {
+    if (!cargando && source.isLoaded()) finalizar();
+  };
   grid.on("contentReady", alRenderizar);
   source.on("loadError", finalizar);
-  if (source.isLoaded()) finalizar();
+  source.on("loadingChanged", alCambiarCarga);
+  alRenderizar();
+  return () => {
+    grid.off("contentReady", alRenderizar);
+    source.off("loadError", finalizar);
+    source.off("loadingChanged", alCambiarCarga);
+  };
 }
 
 function menuPermitido(items) {
@@ -308,19 +321,41 @@ export function navigate(pageId, updateUrl = true) {
   $("#" + pageId + "-page").addClass("active");
   $(".sidebar").removeClass("open");
 
-  if (pageId === "usuarios") initUsuariosGrid();
-  if (pageId === "auditoria") initAuditoriaGrid();
-  if (pageId === "profesionales") initProfesionalesGrid();
-  if (pageId === "solicitudes") initSolicitudesGrid();
-  if (pageId === "agenda") initAgendaGrid();
-  if (pageId === "expedientes") initExpedientesGrid();
-  if (pageId === "dashboard-indicadores") initDashboardIndicadores();
-  if (pageId === "profesional-solicitudes") initSolicitudesProfesionalGrid();
-  if (pageId === "profesional-agenda") initAgendaProfesionalGrid();
-  if (pageId === "periodos") initPeriodosGrid();
-  if (pageId === "tipos-identificacion") initTiposIdentificacionGrid();
-  initCatalogoDescripcion(pageId);
-  esperarCargaGrid(pageId);
+  const carga = iniciarCargaPagina();
+  let cancelada = false;
+  let dejarDeEsperar = () => {};
+  cancelarCargaPagina = () => {
+    cancelada = true;
+    dejarDeEsperar();
+    carga.cancelar();
+    cancelarCargaPagina = null;
+  };
+  try {
+    let inicializacion;
+    if (pageId === "usuarios") inicializacion = initUsuariosGrid();
+    if (pageId === "auditoria") inicializacion = initAuditoriaGrid();
+    if (pageId === "profesionales") inicializacion = initProfesionalesGrid();
+    if (pageId === "solicitudes") inicializacion = initSolicitudesGrid();
+    if (pageId === "agenda") inicializacion = initAgendaGrid();
+    if (pageId === "expedientes") inicializacion = initExpedientesGrid();
+    if (pageId === "dashboard-indicadores") inicializacion = initDashboardIndicadores();
+    if (pageId === "profesional-solicitudes") inicializacion = initSolicitudesProfesionalGrid();
+    if (pageId === "profesional-agenda") inicializacion = initAgendaProfesionalGrid();
+    if (pageId === "periodos") inicializacion = initPeriodosGrid();
+    if (pageId === "tipos-identificacion") inicializacion = initTiposIdentificacionGrid();
+    initCatalogoDescripcion(pageId);
+    Promise.resolve(inicializacion).then(() => {
+      if (!cancelada) dejarDeEsperar = esperarCargaGrid(pageId, carga.completar);
+    }).catch(error => {
+      if (!cancelada) {
+        carga.cancelar();
+        notify("No fue posible cargar la página: " + error.message, "error");
+      }
+    });
+  } catch (error) {
+    carga.cancelar();
+    throw error;
+  }
 }
 
 function syncMenuState(pageId, menuInstance) {

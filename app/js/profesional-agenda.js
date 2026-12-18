@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { abrirGestionCita } from "./profesional-citas-gestion.js";
 import { abrirConsultaCita } from "./citas-consulta.js";
@@ -103,7 +103,7 @@ function init() {
   }
 
   async function cargarOpciones() {
-    const opciones = await conCargaInicial(() => apiRequest("/admin/agenda/opciones"));
+    const opciones = await apiRequest("/admin/agenda/opciones");
     if (!Array.isArray(opciones?.periodos) || !Array.isArray(opciones?.profesionales) ||
         !opciones.periodos.every(item => Number.isSafeInteger(item.id) && typeof item.descripcion === "string" && typeof item.activo === "boolean" && typeof item.es_actual === "boolean") ||
         !opciones.profesionales.every(item => Number.isSafeInteger(item.id) && typeof item.descripcion === "string" && typeof item.activo === "boolean")) {
@@ -122,8 +122,7 @@ function init() {
       posicionarHora = true;
       calendario.repaint();
     }
-    void actualizar();
-    return;
+    return actualizar();
   }
 
   if (conFiltros) {
@@ -325,7 +324,7 @@ function init() {
     });
   }
   mostrarVista(true, botonVista);
-  if (conFiltros) void actualizar();
+  if (conFiltros) return actualizar();
 }
 
 return init;

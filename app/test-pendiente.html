@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Responder test - SIAP</title>
+  <link rel="icon" href="/siap/imagenes/logos/icono_cul.png">
+  <link rel="stylesheet" href="/siap/css/base.css">
+  <link rel="stylesheet" href="/siap/css/test-pendiente.css">
+  <script type="module" src="/siap/js/test-pendiente.js"></script>
+</head>
+<body>
+  <div id="carga-inicial" class="carga-inicial" role="status" aria-live="polite">
+    <div class="cul-stage" aria-hidden="true">
+      <span class="pulse-ring"></span>
+      <svg class="logo-orbit-svg" viewBox="0 0 132 132">
+        <circle class="orbit-track" cx="66" cy="66" r="56"></circle>
+        <circle class="orbit-tracer" cx="66" cy="66" r="56"></circle>
+      </svg>
+      <img src="/siap/imagenes/logos/icono_cul.png" alt="" class="cul-logo">
+    </div>
+    <div class="cul-label">Cargando test...</div>
+  </div>
+  <div id="carga-normal" class="carga-normal" role="status" aria-live="polite" hidden>
+    <div><span class="carga-normal-indicador" aria-hidden="true"></span> Guardando respuestas...</div>
+  </div>
+  <main>
+    <header>
+      <img src="/siap/imagenes/logos/icono_cul.png" alt="">
+      <div><strong>SIAP</strong><p>Bienestar Universitario</p></div>
+    </header>
+    <h1 id="titulo">Test pendiente</h1>
+    <p id="estado" role="status" aria-live="polite">Cargando test...</p>
+    <form id="formulario" hidden>
+      <p id="instrucciones"></p>
+      <div id="preguntas"></div>
+      <button type="submit" id="guardar">Guardar respuestas</button>
+    </form>
+  </main>
+</body>
+</html>

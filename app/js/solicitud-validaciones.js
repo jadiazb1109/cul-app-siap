@@ -39,6 +39,10 @@ const emailMessages = {
 let esVoluntaria = false;
 let esRemision = false;
 
+export function esSolicitudVoluntaria() {
+  return esVoluntaria;
+}
+
 function setInvalid(selector, widget, invalid) {
   const editor = $(selector)[widget]("instance");
   $(selector).toggleClass("solicitud-campo-invalido", invalid);
