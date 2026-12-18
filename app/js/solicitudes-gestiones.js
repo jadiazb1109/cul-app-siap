@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, columnaEstadoActivo, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const notifications = createGridNotifications();
@@ -52,7 +52,7 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
   let periodoActual;
   try {
     let respuestaPeriodo;
-    [registros, opciones, respuestaPeriodo, opcionesCita] = await conCargaInicial(() => Promise.all([
+    [registros, opciones, respuestaPeriodo, opcionesCita] = await conCargaNormal(() => Promise.all([
       apiRequest(base),
       puedeAgregar ? apiRequest(resource + "/gestiones/opciones") : Promise.resolve(null),
       apiRequest(resource + "/gestiones/periodo-actual"),
@@ -551,14 +551,7 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
           { dataField: "resultado", caption: "Resultado" },
           { dataField: "medio", caption: "Medio" },
           { dataField: "agendo_cita", caption: "Agendó cita", dataType: "boolean" },
-          {
-            dataField: "activo", caption: "Estado", dataType: "string",
-            calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
-            cellTemplate: function (cell, info) {
-              $("<span>").addClass("documento-estado " + (info.data.activo ? "documento-estado-activo" : "documento-estado-eliminado"))
-                .text(info.value).appendTo(cell);
-            },
-          },
+          columnaEstadoActivo(),
           { dataField: "usuario", caption: "Usuario" },
         ],
       }).dxDataGrid("instance");

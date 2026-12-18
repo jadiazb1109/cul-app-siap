@@ -9,6 +9,7 @@ COPY nginx.conf /etc/nginx/default.conf.template
 COPY --chmod=755 render-nginx.sh /docker-entrypoint.d/19-render-nginx.sh
 RUN sed -i 's/\r$//' /docker-entrypoint.d/19-render-nginx.sh
 COPY app/index.html /usr/share/nginx/html/index.html
+COPY app/test-pendiente.html /usr/share/nginx/html/test-pendiente.html
 COPY app/css /usr/share/nginx/html/css
 COPY app/pages /usr/share/nginx/html/pages
 COPY app/imagenes /usr/share/nginx/html/imagenes

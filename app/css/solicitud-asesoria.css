@@ -102,6 +102,26 @@
 .solicitud-asesoria .dx-invalid-message { display: none; }
 .solicitud-asesoria .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 
+.solicitud-prueba-contenido { padding: 8px 12px 20px; }
+.solicitud-prueba-introduccion {
+  display: flex;
+  min-height: min(45vh, 360px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.solicitud-prueba-introduccion p { max-width: 650px; line-height: 1.6; }
+.solicitud-prueba-instrucciones { white-space: pre-wrap; font-weight: 700; }
+.solicitud-prueba-indicador { margin: 16px 0 8px; font-weight: 600; text-align: center; }
+.solicitud-prueba-pregunta {
+  margin: 20px 0 0;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+}
+.solicitud-prueba-pregunta legend { padding: 0 6px; font-weight: 600; }
+
 body.solicitud-alto-contraste .solicitud-asesoria .solicitud-campo-invalido.dx-texteditor {
   border-color: #ff8a80 !important;
 }

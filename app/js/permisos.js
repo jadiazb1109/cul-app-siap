@@ -19,6 +19,7 @@ const paginas = {
   solicitudes: [11, "solicitudes_asesoria"],
   "solicitudes-documentos": [11, "solicitudes_documentos", true],
   "solicitudes-gestiones": [11, "solicitudes_gestiones", true],
+  "solicitudes-test": [11, "solicitudes_test", true],
   "solicitudes-citas": [11, "solicitudes_citas", true],
   agenda: [11, "solicitudes_citas", true],
   expedientes: [12, "expedientes", true],

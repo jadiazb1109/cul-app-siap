@@ -1,10 +1,11 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaNormal, createGridNotifications, createPersistentGridEditing, exportDataGridToExcel, notify, prepareModalGridEditor, styleGridEditPopupButtons } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud, columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
 import { abrirAsignacionExpediente } from "./solicitudes-expediente.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
+import { abrirResultadosSolicitud, consultarResultadoPrueba, descripcionPrueba, mostrarCargaResultados, mostrarResultado, validarPruebasRealizadas } from "./solicitudes-resultados.js";
 
 const resource = "/admin/solicitudes-asesoria";
 
@@ -16,6 +17,7 @@ let detailButton;
 let documentosButton;
 let gestionesButton;
 let asignarExpedienteButton;
+let testButton;
 let opcionesPromise;
 let solicitudEditandoId;
 let editando = false;
@@ -77,7 +79,7 @@ async function cargarHistorial(id) {
   actualizarTituloEstados();
   mostrarHistorial();
   try {
-    const registros = validarHistorial(await conCargaInicial(() => apiRequest(resource + "/" + id + "/estados")));
+    const registros = validarHistorial(await conCargaNormal(() => apiRequest(resource + "/" + id + "/estados")));
     if (!editando || solicitudEditandoId !== id || versionHistorial !== version) return;
     historialEstados = registros;
     cantidadEstados = registros.length;
@@ -97,7 +99,7 @@ function opciones() {
     const cargar = () => profesional && !tienePermiso("solicitudes", "ver")
       ? listadoProfesional().then(catalogosDeSolicitudes)
       : apiRequest("/admin/solicitudes-asesoria-opciones");
-    opcionesPromise = (editando ? conCargaInicial(cargar) : cargar()).catch(error => {
+    opcionesPromise = (editando ? conCargaNormal(cargar) : cargar()).catch(error => {
       opcionesPromise = null;
       throw error;
     });
@@ -163,7 +165,8 @@ async function showDetail() {
   if (key === undefined) return;
   detailButton.option("disabled", true);
   try {
-    const row = await conCargaInicial(() => apiRequest(resource + "/" + key));
+    const row = await conCargaNormal(() => apiRequest(resource + "/" + key));
+    const pruebasRealizadas = validarPruebasRealizadas(row.pruebas_realizadas);
     const field = (dataField, text, colSpan = 1) => ({
       dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
     });
@@ -193,6 +196,7 @@ async function showDetail() {
       { title: "Documentos", icon: "attach", tipo: "documentos" },
       { title: "Gestiones", icon: "comment", tipo: "seguimiento" },
       { title: "Citas", icon: "event", tipo: "citas" },
+      { title: "Test", icon: "bulletlist", tipo: "test" },
     ];
     const detailPopup = host.dxPopup({
       ...DEVEXTREME_CONFIG.gridPopup,
@@ -272,6 +276,55 @@ async function showDetail() {
                   }] },
                 ],
               });
+              return;
+            }
+            if (item.tipo === "test") {
+              const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
+              const gridElement = $("<div>").appendTo(panel);
+              const seccionResultado = $("<div>").appendTo(container).hide();
+              $("<h2>", { class: "solicitud-resultados-separador" }).text("Resultado test").appendTo(seccionResultado);
+              const resultados = $("<div>", { class: "solicitud-resultados-lista", "aria-live": "polite" }).appendTo(seccionResultado);
+              let versionResultado = 0;
+              const lista = gridElement.dxDataGrid({
+                ...DEVEXTREME_CONFIG.dataGrid,
+                ...DEVEXTREME_CONFIG.dataGridList,
+                dataSource: pruebasRealizadas,
+                keyExpr: "id",
+                columns: [
+                  { dataField: "nombre", caption: "Test" },
+                  { dataField: "periodo", caption: "Período" },
+                  { dataField: "fecha", caption: "Fecha" },
+                  { dataField: "usuario", caption: "Usuario", calculateCellValue: prueba => prueba.usuario || "Sin registrar" },
+                  { dataField: "realizada", caption: "Realizada", calculateCellValue: prueba => prueba.realizada ? "REALIZADA" : "PENDIENTE" },
+                ],
+                selection: { mode: "single" },
+                onSelectionChanged: async event => {
+                  const seleccion = event.selectedRowsData[0];
+                  const version = ++versionResultado;
+                  const puedeResultados = tienePermiso("solicitudes-test", "ver") &&
+                    tienePermiso("solicitudes-test", "consultar_resultados");
+                  seccionResultado.toggle(!!seleccion && puedeResultados);
+                  if (!seleccion || !puedeResultados || !seleccion.realizada) {
+                    resultados.empty();
+                    if (seleccion && puedeResultados && !seleccion.realizada) resultados.text("Este test está pendiente de respuestas.");
+                    return;
+                  }
+                  mostrarCargaResultados(resultados);
+                  try {
+                    const resultado = await consultarResultadoPrueba(key, seleccion.id);
+                    if (cerrado || version !== versionResultado) return;
+                    mostrarResultado(resultados, resultado);
+                    await scroll.update();
+                  } catch (error) {
+                    if (cerrado || version !== versionResultado) return;
+                    resultados.empty().text("No fue posible consultar los resultados.");
+                    notifications.report(error);
+                  }
+                },
+                searchPanel: { visible: true, placeholder: "Buscar..." },
+                noDataText: "No hay test realizados activos.",
+              }).dxDataGrid("instance");
+              grids.set(item.tipo, lista);
               return;
             }
             if (item.tipo === "documentos" ? !puedeVerDocumentos : !puedeVerGestiones) {
@@ -549,6 +602,17 @@ function initSolicitudesGrid() {
         $("<strong>").text("Motivo").appendTo(motivo);
         $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
           .text([options.data.motivo, options.data.motivo_descripcion].filter(Boolean).join(" - ")).appendTo(motivo);
+        const test = $("<li>").css("margin-top", "12px").appendTo(list);
+        $("<strong>").text("Test").appendTo(test);
+        const pruebas = $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }).appendTo(test);
+        try {
+          const realizadas = validarPruebasRealizadas(options.data.pruebas_realizadas);
+          if (!realizadas.length) pruebas.text("No hay test realizados activos.");
+          else realizadas.forEach(prueba => $("<div>").text(descripcionPrueba(prueba)).appendTo(pruebas));
+        } catch (error) {
+          pruebas.text("No fue posible cargar los test.");
+          notifications.report(error);
+        }
       },
     },
     editing: {
@@ -633,6 +697,7 @@ function initSolicitudesGrid() {
       if (documentosButton) documentosButton.option("disabled", disabled);
       if (gestionesButton) gestionesButton.option("disabled", disabled);
       if (asignarExpedienteButton) asignarExpedienteButton.option("disabled", disabled);
+      if (testButton) testButton.option("disabled", disabled);
     },
     columns: [
       { dataField: "id", caption: "ID", fixed: true, allowEditing: false },
@@ -702,6 +767,20 @@ function initSolicitudesGrid() {
     const solicitud = grid.getSelectedRowsData()[0];
     if (solicitud) void abrirAsignacionExpediente({ ...solicitud }, () => actualizarSolicitudes(grid));
   }, true);
+  if (tienePermiso("solicitudes-test", "ver")) {
+    testButton = addGridAction(acciones, "bulletlist", "Test", async () => {
+      const id = grid.getSelectedRowKeys()[0];
+      if (id === undefined) return;
+      testButton.option("disabled", true);
+      try {
+        await abrirResultadosSolicitud(id, profesional, () => actualizarSolicitudes(grid), grid.getSelectedRowsData()[0]?.correo);
+      } catch (error) {
+        notifications.report(error);
+      } finally {
+        testButton.option("disabled", grid.getSelectedRowKeys().length !== 1);
+      }
+    }, true);
+  }
   if (permisoSolicitud("exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async function () {
     try {
       await exportDataGridToExcel(grid, "solicitudes-asesoria", "Solicitudes");

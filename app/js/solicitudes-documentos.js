@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, columnaEstadoActivo, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
 const limite = 20 * 1024 * 1024;
@@ -15,7 +15,7 @@ export async function visualizarDocumento(base, documento) {
   }).dxLoadPanel("instance");
   try {
     indicador.show();
-    const blob = await apiRequest(base + "/" + documento.id + "/contenido", { responseType: "blob" });
+    const blob = await apiRequest(base + "/" + documento.id + "/contenido", { responseType: "blob", mostrarCarga: false });
     const url = URL.createObjectURL(blob);
     const enlace = document.createElement("a");
     enlace.href = url;
@@ -49,14 +49,7 @@ export function columnasDocumentos(onVisualizar) {
       },
     },
     { dataField: "usuario", caption: "Usuario", calculateCellValue: row => row.usuario || "Sin registrar" },
-    {
-      dataField: "activo", caption: "Estado", dataType: "string",
-      calculateCellValue: row => row.activo ? "Activo" : "Eliminado",
-      cellTemplate: function (cell, info) {
-        $("<span>").addClass("documento-estado " + (info.data.activo ? "documento-estado-activo" : "documento-estado-eliminado"))
-          .text(info.value).appendTo(cell);
-      },
-    },
+    columnaEstadoActivo(),
     { dataField: "nombre_cargado", caption: "Archivo" },
     { dataField: "descripcion", caption: "Descripción" },
     { type: "buttons", visible: false, showInColumnChooser: false },
@@ -72,7 +65,7 @@ export async function abrirDocumentosSolicitud(idSolicitud, expediente = false) 
   let documentos;
   let tipos;
   try {
-    [documentos, tipos] = await conCargaInicial(() => Promise.all([
+    [documentos, tipos] = await conCargaNormal(() => Promise.all([
       apiRequest(base),
       puedeAgregar ? apiRequest(resource + "/documentos/tipos") : Promise.resolve([]),
     ]));

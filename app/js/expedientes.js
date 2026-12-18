@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, addGridAction, conCargaInicial, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, addGridAction, conCargaNormal, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
@@ -75,7 +75,7 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
   let datos;
   let estados;
   try {
-    opciones = await conCargaInicial(cargarOpcionesExpedientes);
+    opciones = await conCargaNormal(cargarOpcionesExpedientes);
     if (modo === "adicionar") {
       const actual = opciones.periodos.find(item => item.es_actual && item.activo);
       const activo = (lista, id) => lista.some(item => item.id === id && item.activo) ? id : null;
@@ -89,7 +89,7 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
         correo: registro.correo, telefono: registro.telefono,
       } : { periodo_id: actual?.id ?? null };
     } else {
-      [datos, estados] = await conCargaInicial(() => Promise.all([
+      [datos, estados] = await conCargaNormal(() => Promise.all([
         apiRequest(`${resource}/${registro.id}`),
         modo === "consultar" ? apiRequest(`${resource}/${registro.id}/estados`).then(validarHistorial) : Promise.resolve([]),
       ]));
@@ -242,8 +242,9 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
 }
 
 export function initExpedientesGrid() {
-  if (grid || iniciando) return;
-  iniciando = conCargaInicial(async () => {
+  if (grid) return;
+  if (iniciando) return iniciando;
+  iniciando = (async () => {
     opciones = await cargarOpcionesExpedientes();
     let modificar;
     let consultar;
@@ -287,5 +288,6 @@ export function initExpedientesGrid() {
     if (tienePermiso("expedientes", "exportar")) addGridAction("#expedientes-actions", "exportxlsx", "Exportar a Excel", async () => {
       try { await exportDataGridToExcel(grid, "expedientes", "Expedientes"); } catch (error) { notifications.report(error); }
     });
-  }).catch(error => notifications.report(error)).finally(() => { iniciando = null; });
+  })().catch(error => notifications.report(error)).finally(() => { iniciando = null; });
+  return iniciando;
 }

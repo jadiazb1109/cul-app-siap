@@ -1,5 +1,5 @@
 import { apiRequest } from "./api.js";
-import { DEVEXTREME_CONFIG, conCargaInicial, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 
 const notifications = createGridNotifications();
 const mensajesGestion = [
@@ -23,7 +23,7 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
   const ruta = `${rutaCitas}/${id}/gestion`;
   let detalle;
   try {
-    detalle = await conCargaInicial(() => apiRequest(ruta));
+    detalle = await conCargaNormal(() => apiRequest(ruta));
     if (!detalle?.cita || !Array.isArray(detalle.seguimientos) ||
         !Array.isArray(detalle.opciones?.prioridades) || !Array.isArray(detalle.opciones?.estados) ||
         !Array.isArray(detalle.opciones?.profesionales) || !Array.isArray(detalle.opcionesGestion?.tipos) ||

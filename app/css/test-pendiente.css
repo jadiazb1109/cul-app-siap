@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 12px; background: #eef3f8; color: #233449; font: 16px/1.5 Arial, sans-serif; }
+main { max-width: 860px; margin: auto; padding: 24px; background: white; border-radius: 12px; box-shadow: 0 3px 18px #0002; }
+header { display: flex; align-items: center; gap: 12px; color: #174d78; }
+header img { width: 52px; height: 52px; object-fit: contain; }
+header p { margin: 0; }
+h1 { color: #174d78; }
+#instrucciones { white-space: pre-wrap; font-weight: 600; }
+fieldset { margin: 20px 0; padding: 16px; border: 1px solid #aeb9c4; border-radius: 6px; }
+legend { padding: 0 6px; font-weight: 600; }
+label { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; cursor: pointer; }
+input { margin-top: 5px; }
+button { padding: 12px 20px; border: 0; border-radius: 6px; background: #174d78; color: white; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+#estado.error { color: #a32020; }
+.carga-normal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #0006; }
+.carga-normal[hidden] { display: none; }
+.carga-normal > div { display: flex; align-items: center; gap: 12px; padding: 20px; border-radius: 6px; background: white; }
+.carga-normal-indicador { width: 24px; height: 24px; border: 3px solid #d5e0e9; border-top-color: #174d78; border-radius: 50%; animation: carga-girar .8s linear infinite; }
+@keyframes carga-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .carga-normal-indicador { animation: none; } }
+@media (max-width: 600px) { main { padding: 18px; } }
