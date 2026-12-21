@@ -3,6 +3,7 @@ import { DEVEXTREME_CONFIG, createGridNotifications } from "./devextreme-config.
 import { tienePermiso } from "./permisos.js";
 import { columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
+import { validarNotificacionesRemision } from "./remisiones-ext.js";
 
 const notifications = createGridNotifications();
 
@@ -15,6 +16,7 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
     { title: "Gestiones", icon: "comment", tipo: "gestiones" },
     { title: "Citas", icon: "event", tipo: "citas" },
     { title: "Solicitudes", icon: "bulletlist", tipo: "solicitudes" },
+    { title: "Remisiones", icon: "export", tipo: "remisiones" },
   ];
   const field = (dataField, text, colSpan = 1) => ({
     dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
@@ -45,9 +47,14 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
       }
       const scroll = $("<div>").appendTo(element).dxScrollView({ height: "100%" }).dxScrollView("instance");
       const container = $("<div>", { class: "solicitudes-consulta-tab-content" }).appendTo(scroll.content());
-      const permiso = item.tipo === "solicitudes" ? "solicitudes" : `expedientes-${item.tipo}`;
+      const permiso = item.tipo === "solicitudes" ? "solicitudes" :
+        item.tipo === "remisiones" ? "remisiones-ext" : `expedientes-${item.tipo}`;
       if (!tienePermiso(permiso, "ver")) {
         $("<div>").text("No tiene permiso para consultar esta información.").appendTo(container);
+        return;
+      }
+      if (item.tipo === "remisiones") {
+        grids.set(item.tipo, renderizarRemisiones(container, scroll, base, estaCerrado));
         return;
       }
       const esDocumento = item.tipo === "documentos";
@@ -227,4 +234,105 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
       grids.set(item.tipo, lista);
     },
   });
+}
+
+function renderizarRemisiones(container, scroll, base, estaCerrado) {
+  const field = (dataField, text, colSpan = 1) => ({
+    dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
+  });
+  const fecha = (dataField, text, type = "datetime") => ({
+    dataField, label: { text }, editorType: "dxDateBox",
+    editorOptions: { ...DEVEXTREME_CONFIG.textBox, type, displayFormat: type === "date" ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm" },
+  });
+  const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
+  const gridElement = $("<div>").appendTo(panel);
+  $("<h3>").text("Datos de la remisión").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
+  $("<hr>", { class: "inicio-divider" }).appendTo(container);
+  const mensaje = $("<div>").text("Seleccione una remisión para ver sus datos.").appendTo(container);
+  const detalleElement = $("<div>").appendTo(container).hide();
+  const detalle = detalleElement.dxForm({
+    ...DEVEXTREME_CONFIG.modalForm, formData: {}, readOnly: true, colCount: 2,
+    items: [
+      fecha("fecha", "Fecha"), field("usuario", "Usuario"),
+      { itemType: "group", caption: "Datos remisión", colSpan: 2, colCount: 2, items: [
+        field("periodo", "Período"), field("eps", "EPS"),
+        field("eps_contacto", "Contacto EPS", 2), field("eps_telefono", "Teléfono EPS"), field("eps_correo", "Correo EPS"),
+        field("tipo_identificacion", "Tipo de identificación"), field("numero_identificacion", "Número de identificación"),
+        field("lugar_expedicion_identificacion", "Lugar de expedición"), fecha("fecha_nacimiento", "Fecha de nacimiento", "date"),
+        field("nombre_completo", "Nombre completo", 2), field("correo", "Correo"), field("telefono", "Teléfono"),
+        field("acudiente_nombre_completo", "Nombre del acudiente", 2), field("acudiente_telefono", "Teléfono del acudiente"),
+        field("acudiente_parentesco", "Parentesco del acudiente"), field("genero", "Género"), field("motivo", "Motivo"),
+        { dataField: "motivo_descripcion", label: { text: "Descripción del motivo" }, colSpan: 2,
+          editorType: "dxTextArea", editorOptions: { height: 160 } },
+      ] },
+    ],
+  }).dxForm("instance");
+  const notificaciones = $("<div>").appendTo(container).hide();
+  $("<h3>").text("Notificaciones enviadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(notificaciones);
+  $("<hr>", { class: "inicio-divider" }).appendTo(notificaciones);
+  const estado = $("<div>", { "aria-live": "polite" }).appendTo(notificaciones);
+  const notificacionesPanel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" })
+    .appendTo(notificaciones).hide();
+  const notificacionesElement = $("<div>").appendTo(notificacionesPanel);
+  const listaNotificaciones = notificacionesElement.dxDataGrid({
+    ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
+    dataSource: [], searchPanel: { visible: true, placeholder: "Buscar notificación..." },
+    noDataText: "No hay notificaciones enviadas.",
+    columns: [
+      { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
+      { dataField: "correo", caption: "Correo" }, { dataField: "usuario", caption: "Usuario" },
+    ],
+  }).dxDataGrid("instance");
+  let version = 0;
+  return gridElement.dxDataGrid({
+    ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
+    dataSource: new DevExpress.data.CustomStore({ key: "id", loadMode: "raw", load: async () => {
+      const registros = await apiRequest(`${base}/remisiones`);
+      if (!Array.isArray(registros) || !registros.every(item => Number.isSafeInteger(item?.id) && item.activo === true)) {
+        throw new Error("La respuesta de remisiones no es válida.");
+      }
+      return registros;
+    } }),
+    columns: [
+      { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
+      { dataField: "periodo", caption: "Período" }, { dataField: "eps", caption: "EPS" },
+      { dataField: "motivo", caption: "Motivo" }, { dataField: "usuario", caption: "Usuario" },
+    ],
+    searchPanel: { visible: true, placeholder: "Buscar remisión..." }, selection: { mode: "single" },
+    noDataText: "No hay remisiones activas.",
+    onDataErrorOccurred: event => {
+      if (estaCerrado()) return;
+      event.component.option("noDataText", "No fue posible cargar las remisiones.");
+      notifications.report(event.error);
+    },
+    onSelectionChanged: event => {
+      const seleccion = event.selectedRowsData[0];
+      const actual = ++version;
+      detalle.option("formData", seleccion || {});
+      mensaje.toggle(!seleccion);
+      detalleElement.toggle(!!seleccion);
+      notificaciones.toggle(!!seleccion);
+      notificacionesPanel.hide();
+      listaNotificaciones.option("dataSource", []);
+      if (!seleccion) return;
+      detalle.repaint();
+      estado.text("Cargando notificaciones...");
+      apiRequest(`/admin/remisiones-ext/${seleccion.id}/notificaciones`)
+        .then(validarNotificacionesRemision)
+        .then(registros => {
+          if (estaCerrado() || actual !== version) return;
+          estado.text("");
+          listaNotificaciones.option("dataSource", registros);
+          notificacionesPanel.show();
+          return listaNotificaciones.updateDimensions();
+        })
+        .then(() => { if (!estaCerrado() && actual === version) return scroll.update(); })
+        .catch(error => {
+          if (estaCerrado() || actual !== version) return;
+          estado.text("No fue posible cargar las notificaciones.");
+          notifications.report(error);
+        });
+      scroll.update().catch(error => notifications.report(error));
+    },
+  }).dxDataGrid("instance");
 }

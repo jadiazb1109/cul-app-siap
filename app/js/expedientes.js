@@ -19,6 +19,7 @@ const campos = [
   "genero_id", "programa_id", "semestre", "correo", "telefono", "direccion", "info_conquien_vive",
   "info_cuantos_hijos", "info_familia_cambios_factor", "info_familia_dinamica", "info_seguridad_medica",
   "info_sisben", "info_eps", "info_diagnostico", "info_tratamiento",
+  "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco_id",
 ];
 
 function fechaLocal(valor) {
@@ -56,7 +57,7 @@ function texto(campo, nombre, maxLength, obligatorio = false) {
 
 async function cargarOpcionesExpedientes() {
   const resultado = await apiRequest(`${resource}-opciones`);
-  for (const nombre of ["periodos", "estados", "profesionales", "tiposIdentificacion", "estadosCivil", "generos", "programas"]) {
+  for (const nombre of ["periodos", "estados", "profesionales", "tiposIdentificacion", "estadosCivil", "generos", "programas", "parentescos", "eps"]) {
     if (!Array.isArray(resultado?.[nombre]) ||
         !resultado[nombre].every(item => Number.isSafeInteger(item.id) && typeof item.descripcion === "string" && typeof item.activo === "boolean")) {
       throw new Error("La respuesta de catálogos de expedientes no es válida.");
@@ -156,18 +157,18 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
         ? $("<div>", { class: "solicitudes-consulta-tab-content" }).appendTo(scroll.content())
         : scroll.content();
       const grupos = [
-        { itemType: "group", caption: "Datos del expediente", colCount: 2, items: [
+        { itemType: "group", colCount: 2, items: [
           selector("periodo_id", "Período", opciones.periodos, datos, !soloLectura),
           selector("estado_id", "Estado", opciones.estados, datos, !soloLectura),
           selector("profesional_id", "Profesional", opciones.profesionales, datos, !soloLectura),
           ...(soloLectura ? [{ dataField: "fecha", label: { text: "Fecha" }, editorType: "dxDateBox",
             editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "datetime", displayFormat: "yyyy-MM-dd HH:mm" } }] : []),
         ] },
-        { itemType: "group", caption: "Identificación", colCount: 2, items: [
+        { itemType: "group", caption: "Datos personales", colCount: 2, items: [
           selector("tipo_identificacion_id", "Tipo de identificación", opciones.tiposIdentificacion, datos, !soloLectura),
           texto("numero_identificacion", "Número de identificación", 40, !soloLectura),
-          texto("lugar_expedicion_identificacion", "Lugar de expedición", 180),
-          texto("nombre_completo", "Nombre completo", 180, !soloLectura),
+          { ...texto("lugar_expedicion_identificacion", "Lugar de expedición", 180), colSpan: 2 },
+          { ...texto("nombre_completo", "Nombre completo", 180, !soloLectura), colSpan: 2 },
           { itemType: "group", colSpan: 2, colCount: 3, items: [
             { dataField: "fecha_nacimiento", label: { text: "Fecha de nacimiento" }, editorType: "dxDateBox",
               editorOptions: { ...DEVEXTREME_CONFIG.textBox, type: "date", displayFormat: "yyyy-MM-dd", showClearButton: true } },
@@ -184,7 +185,10 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
           texto("telefono", "Teléfono", 30),
           texto("direccion", "Dirección", 250),
         ] },
-        { itemType: "group", caption: "Información familiar y de salud", colCount: 2, items: [
+        { itemType: "group", caption: "Datos del acudiente y familiar", colCount: 2, items: [
+          { ...texto("acudiente_nombre_completo", "Nombre completo del acudiente", 500), colSpan: 2 },
+          texto("acudiente_telefono", "Teléfono del acudiente", 500),
+          selector("acudiente_parentesco_id", "Parentesco del acudiente", opciones.parentescos, datos),
           texto("info_conquien_vive", "Con quién vive", 255),
           texto("info_cuantos_hijos", "Cuántos hijos", 10),
           texto("info_familia_cambios_factor", "Cambios o factores familiares", 255),
@@ -195,7 +199,7 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
               { id: true, descripcion: "Sí" }, { id: false, descripcion: "No" },
             ], valueExpr: "id", displayExpr: "descripcion", placeholder: "Seleccione",
             noDataText: "No hay datos disponibles", showClearButton: true } },
-          texto("info_eps", "EPS", 100),
+          selector("info_eps", "EPS", opciones.eps, datos),
           texto("info_diagnostico", "Diagnóstico", 255),
           texto("info_tratamiento", "Tratamiento", 255),
         ] },
@@ -216,7 +220,8 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
         for (const [campo, lista] of Object.entries({
           periodo_id: opciones.periodos, estado_id: opciones.estados, profesional_id: opciones.profesionales,
           tipo_identificacion_id: opciones.tiposIdentificacion, estado_civil_id: opciones.estadosCivil,
-          genero_id: opciones.generos, programa_id: opciones.programas,
+          genero_id: opciones.generos, programa_id: opciones.programas, acudiente_parentesco_id: opciones.parentescos,
+          info_eps: opciones.eps,
         })) {
           datosFormulario[campo] = lista.find(item => item.id === datos[campo])?.descripcion ?? null;
         }
@@ -263,7 +268,7 @@ export function initExpedientesGrid() {
         { dataField: "id", caption: "Expediente" },
         { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
         { dataField: "periodo", caption: "Período" }, { dataField: "estado", caption: "Estado" },
-        { dataField: "profesional", caption: "Profesional" }, { dataField: "tipo_identificacion", caption: "Tipo de identificación" },
+        { dataField: "profesional_nombre", caption: "Profesional" }, { dataField: "tipo_identificacion", caption: "Tipo de identificación" },
         { dataField: "numero_identificacion", caption: "Número de identificación" },
         { dataField: "nombre_completo", caption: "Nombre completo" }, { dataField: "programa", caption: "Programa" },
       ],

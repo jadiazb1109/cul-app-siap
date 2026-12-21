@@ -3,6 +3,7 @@ import { DEVEXTREME_CONFIG, addGridAction, conCargaNormal, createGridNotificatio
 import { tienePermiso } from "./permisos.js";
 import { abrirDocumentosSolicitud, columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
+import { esSolicitudRemision } from "./solicitud-tipo.js";
 import { abrirAsignacionExpediente } from "./solicitudes-expediente.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
 import { abrirResultadosSolicitud, consultarResultadoPrueba, descripcionPrueba, mostrarCargaResultados, mostrarResultado, validarPruebasRealizadas } from "./solicitudes-resultados.js";
@@ -179,7 +180,7 @@ async function showDetail() {
       dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
     });
     const fecha = (dataField, caption) => ({ dataField, caption, dataType: "datetime", format: "yyyy-MM-dd HH:mm" });
-    const esRemision = (row.tipo_solicitud || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "REMISION";
+    const esRemision = esSolicitudRemision(row.tipo_solicitud);
     const puedeVerDocumentos = tienePermiso("solicitudes-documentos", "ver");
     const puedeVerGestiones = tienePermiso("solicitudes-gestiones", "ver");
     const host = $("<div>").appendTo("body");

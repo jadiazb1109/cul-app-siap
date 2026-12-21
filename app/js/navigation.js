@@ -13,6 +13,8 @@ import { initExpedientesGrid } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
 import { iniciarCargaPagina, notify } from "./devextreme-config.js";
 import { initNotificacionesGrid } from "./notificaciones.js";
+import { initEpsGrid } from "./eps.js";
+import { initRemisionesExtGrid, initProfesionalRemisionesExtGrid } from "./remisiones-ext.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
@@ -22,6 +24,7 @@ const titles = {
   auditoria: ["Auditoría", "Registro de operaciones"],
   profesionales: ["Profesionales", "Administración de profesionales"],
   notificaciones: ["Notificaciones", "Administración de notificaciones"],
+  eps: ["EPS", "Administración de EPS"],
   periodos: ["Períodos", "Administración académica"],
   "tipos-identificacion": ["Tipos de identificación", "Catálogo de documentos"],
   "tipos-solicitud": ["Tipos de solicitud", "Catálogo de solicitudes"],
@@ -34,7 +37,8 @@ const titles = {
   cargos: ["Cargos", "Catálogo de cargos"],
   "estados-civil": ["Estados civiles", "Catálogo de estados civiles"],
   generos: ["Géneros", "Catálogo de géneros"],
-  "motivos-solicitud": ["Motivos de solicitud", "Catálogo de motivos de solicitud"],
+  parentescos: ["Parentescos", "Catálogo de parentescos"],
+  "motivos-solicitud": ["Motivos", "Catálogo de motivos"],
   "estados-solicitud": ["Estados de solicitud", "Catálogo de estados de solicitud"],
   "estados-cita": ["Estados de cita", "Catálogo de estados de cita"],
   "estados-expediente": ["Estados de expediente", "Catálogo de estados de expediente"],
@@ -44,14 +48,17 @@ const titles = {
   solicitudes: ["Solicitudes", "Asesorías psicológicas"],
   agenda: ["Agenda", "Citas por período y profesional"],
   expedientes: ["Expedientes", "Historia clínica psicológica"],
+  "sesiones-csp": ["Sesiones CSP", "Sesiones de asesoría"],
+  "remisiones-ext": ["Remisiones Externas", "Remisiones externas"],
   "profesional-agenda": ["Agenda", "Citas asignadas"],
   "profesional-solicitudes": ["Solicitudes", "Solicitudes asignadas"],
   "profesional-expedientes": ["Expedientes", "Historia clínica psicológica"],
   "profesional-sesiones-csp": ["Sesiones CSP", "Sesiones del profesional"],
+  "profesional-remisiones-ext": ["Remisiones Ext", "Remisiones creadas por el profesional"],
 };
 
 const pageGroups = {
-  configuracion: ["usuarios", "roles", "auditoria", "profesionales", "notificaciones"],
+  configuracion: ["usuarios", "roles", "auditoria", "profesionales", "notificaciones", "eps"],
   administracion: [
     "periodos",
     "tipos-identificacion",
@@ -65,6 +72,7 @@ const pageGroups = {
     "cargos",
     "estados-civil",
     "generos",
+    "parentescos",
     "motivos-solicitud",
     "estados-solicitud",
     "estados-cita",
@@ -73,8 +81,8 @@ const pageGroups = {
     "tipos-contacto",
     "resultados-gestion",
   ],
-  asesoria: ["agenda", "solicitudes", "expedientes", "profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp"],
-  "profesional-menu": ["profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp"],
+  asesoria: ["agenda", "solicitudes", "expedientes", "sesiones-csp", "remisiones-ext", "profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-ext"],
+  "profesional-menu": ["profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-ext"],
 };
 
 let currentMenuPage = null;
@@ -201,6 +209,7 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "auditoria", text: "Auditoría", icon: "clock" },
           { id: "profesionales", text: "Profesionales", icon: "runner" },
           { id: "notificaciones", text: "Notificaciones", icon: "email" },
+          { id: "eps", text: "EPS", icon: "folder" },
         ],
       },
       {
@@ -216,7 +225,8 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "estados-expediente", text: "Estados de expediente", icon: "map" },
           { id: "estados-solicitud", text: "Estados de solicitud", icon: "map" },
           { id: "generos", text: "Géneros", icon: "map" },
-          { id: "motivos-solicitud", text: "Motivos de solicitud", icon: "map" },
+          { id: "motivos-solicitud", text: "Motivos", icon: "map" },
+          { id: "parentescos", text: "Parentescos", icon: "map" },
           { id: "periodos", text: "Períodos", icon: "map" },
           { id: "poblaciones", text: "Poblaciones", icon: "map" },
           { id: "prioridades", text: "Prioridades", icon: "map" },
@@ -243,11 +253,14 @@ export function initNavigation(initialPageId = "dashboard") {
               { id: "profesional-solicitudes", text: "Solicitudes", icon: "bulletlist" },
               { id: "profesional-expedientes", text: "Expedientes", icon: "folder" },
               { id: "profesional-sesiones-csp", text: "Sesiones CSP", icon: "comment" },
+              { id: "profesional-remisiones-ext", text: "Remisiones Ext", icon: "export" },
             ],
           },
           { id: "agenda", text: "Agenda", icon: "event" },
-          { id: "solicitudes", text: "Solicitudes", icon: "event" },
+          { id: "solicitudes", text: "Solicitudes", icon: "bulletlist" },
           { id: "expedientes", text: "Expedientes", icon: "folder" },
+          { id: "sesiones-csp", text: "Sesiones CSP", icon: "comment" },
+          { id: "remisiones-ext", text: "Remisiones Ext", icon: "export" },
         ],
       },
     ]),
@@ -258,6 +271,11 @@ export function initNavigation(initialPageId = "dashboard") {
     selectionMode: "single",
     selectByClick: false,
     onSelectionChanged: updateSelectedMenuStyle,
+    onItemCollapsed: function (event) {
+      if (pageGroups[event.itemData.id]?.includes(currentMenuPage)) {
+        event.component.expandItem(event.itemData.id);
+      }
+    },
     onItemClick: function (event) {
       if (event.itemData.items) return;
       if (!titles[event.itemData.id]) return;
@@ -287,7 +305,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|notificaciones|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp)\/?$/
+    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|notificaciones|eps|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|parentescos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|sesiones-csp|remisiones-ext|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp|profesional-remisiones-ext)\/?$/
   );
   if (!match) return "dashboard";
   if (match[1] === "inicio") return "dashboard";
@@ -330,6 +348,9 @@ export function navigate(pageId, updateUrl = true) {
     if (pageId === "auditoria") inicializacion = initAuditoriaGrid();
     if (pageId === "profesionales") inicializacion = initProfesionalesGrid();
     if (pageId === "notificaciones") inicializacion = initNotificacionesGrid();
+    if (pageId === "eps") inicializacion = initEpsGrid();
+    if (pageId === "remisiones-ext") inicializacion = initRemisionesExtGrid();
+    if (pageId === "profesional-remisiones-ext") inicializacion = initProfesionalRemisionesExtGrid();
     if (pageId === "solicitudes") inicializacion = initSolicitudesGrid();
     if (pageId === "agenda") inicializacion = initAgendaGrid();
     if (pageId === "expedientes") inicializacion = initExpedientesGrid();
