@@ -1,6 +1,7 @@
 import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, columnaEstadoActivo, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
+import { esSolicitudRemision } from "./solicitud-tipo.js";
 
 const notifications = createGridNotifications();
 const mensajesValidacion = {
@@ -496,7 +497,7 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
               field("profesional", "Profesional"),
             ] : [
               field("tipo_solicitud", "Tipo de solicitud"),
-              { itemType: "group", caption: "Remitente", colCount: 2, items: [
+              { itemType: "group", caption: "Remitente", colCount: 2, visible: esSolicitudRemision(solicitud.tipo_solicitud), items: [
                 field("tipo_remision", "Tipo de remisión"),
                 field("remitente_nombre", "Nombre"),
                 field("remitente_cargo", "Cargo"),
@@ -512,6 +513,7 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
                 field("numero_identificacion", "Cédula", 3),
                 field("telefono", "Teléfono", 3),
                 field("correo", "Correo electrónico", 3),
+                { dataField: "observaciones", label: { text: "Observaciones" }, colSpan: 6, editorType: "dxTextArea", editorOptions: { height: 110 } },
               ] },
             ],
           });

@@ -53,6 +53,7 @@
 .admin-page > .panel { border-radius: 10px; }
 .admin-page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .admin-page-header h2 { margin: 0; font-size: 20px; }
+.page-menu-path { margin-bottom: 6px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .admin-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 #profesional-agenda-calendario .cita-seleccionada,
 #agenda-calendario .cita-seleccionada { outline: 3px solid #222; outline-offset: 2px; }

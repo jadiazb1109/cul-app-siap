@@ -62,7 +62,7 @@
   zoom: var(--solicitud-escala, 1);
   z-index: 1;
   width: min(840px, calc(100% - 32px));
-  margin: 0 auto;
+  margin: 32px auto 0;
   padding: 32px;
   border: 1px solid rgba(224, 227, 232, .9);
   border-radius: 20px;
@@ -74,8 +74,7 @@
 .solicitud-asesoria-titulo {
   position: relative;
   z-index: 1;
-  zoom: var(--solicitud-escala, 1);
-  margin: 32px 16px 20px;
+  margin: 0 0 24px;
   font-size: calc(22px + 4pt);
   text-align: center;
 }
@@ -91,10 +90,14 @@
 .solicitud-asesoria-nueva-fila { grid-column-start: 1; }
 .solicitud-asesoria-separador {
   margin: 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid currentColor;
   font-size: 18px;
 }
+.solicitud-asesoria-linea {
+  display: block;
+  margin-top: 8px;
+  border-bottom: 1px solid currentColor;
+}
+.solicitud-asesoria-footer-divider { background-color: currentColor; }
 .solicitud-asesoria-acciones { display: grid; justify-items: center; gap: 10px; margin-top: 24px; }
 .solicitud-asesoria .dx-widget,
 .solicitud-asesoria .dx-texteditor-input { font-family: "Montserrat", "Segoe UI", Arial, sans-serif; }
@@ -196,6 +199,8 @@ body.solicitud-alto-contraste { background: #000; }
 }
 .solicitud-alto-contraste .solicitud-asesoria-bar { border-bottom-color: #ff941f; }
 .solicitud-alto-contraste .solicitud-asesoria-bar .environment-banner { color: #fff !important; }
+.solicitud-alto-contraste .solicitud-asesoria-linea,
+.solicitud-alto-contraste .solicitud-asesoria-footer-divider { color: #ff941f !important; }
 .solicitud-alto-contraste .solicitud-accesibilidad button { border-color: #ff941f; }
 .solicitud-alto-contraste .solicitud-asesoria h1,
 .solicitud-alto-contraste .solicitud-asesoria small,

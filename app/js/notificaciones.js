@@ -10,6 +10,45 @@ let asignarButton;
 let modificarButton;
 let detalle;
 
+function crearVistaPrevia(elemento) {
+  return $("<iframe>", {
+    title: "Vista previa de la plantilla",
+    sandbox: "",
+    referrerpolicy: "no-referrer",
+  }).css({ height: "300px", width: "100%", border: "1px solid #ccc", background: "#fff" }).appendTo(elemento);
+}
+
+function crearEditorPlantilla(elemento, datos, soloLectura, onChange) {
+  const variables = datos.variables.map(variable => "{{" + variable + "}}");
+  if (variables.length) {
+    const ayuda = $("<p>").css({ maxHeight: "96px", overflowY: "auto" }).text("Variables disponibles: ").appendTo(elemento);
+    variables.forEach((variable, index) => {
+      if (index) ayuda.append(document.createTextNode(", "));
+      $("<strong>").text(variable).appendTo(ayuda);
+    });
+  }
+  const selector = $("<div>").css({ marginBottom: "8px" }).appendTo(elemento);
+  const area = $("<div>").css({ height: "300px", width: "100%" }).appendTo(elemento);
+  const vistaPrevia = crearVistaPrevia(elemento).hide();
+  const editor = window.ace.edit(area[0], { mode: "ace/mode/html", useWorker: false, wrap: true, readOnly: soloLectura });
+  editor.setValue(datos.plantilla, -1);
+  if (onChange) editor.on("change", () => onChange(editor.getValue()));
+  selector.dxButtonGroup({
+    items: [{ id: "codigo", text: "Código HTML" }, { id: "vista", text: "Vista previa" }],
+    keyExpr: "id",
+    selectionMode: "single",
+    selectedItemKeys: ["codigo"],
+    onSelectionChanged: event => {
+      const mostrarVista = event.component.option("selectedItemKeys")[0] === "vista";
+      area.toggle(!mostrarVista);
+      vistaPrevia.toggle(mostrarVista);
+      if (mostrarVista) vistaPrevia.prop("srcdoc", editor.getValue());
+      else editor.resize();
+    },
+  });
+  return editor;
+}
+
 function actualizarBotones(keys = grid.getSelectedRowKeys()) {
   const disabled = keys.length !== 1;
   if (consultarButton) consultarButton.option("disabled", disabled);
@@ -54,37 +93,7 @@ async function modificarNotificacion() {
             { dataField: "pagina", label: { text: "Página" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox, readOnly: true } },
             { dataField: "descripcion", label: { text: "Descripción" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox, readOnly: true } },
             { dataField: "plantilla", label: { text: "Plantilla (HTML)" }, template: function (_, element) {
-              const variables = datos.variables.map(variable => "{{" + variable + "}}");
-              if (variables.length) {
-                const ayuda = $("<p>").css({ maxHeight: "96px", overflowY: "auto" }).text("Variables disponibles: ").appendTo(element);
-                variables.forEach((variable, index) => {
-                  if (index) ayuda.append(document.createTextNode(", "));
-                  $("<strong>").text(variable).appendTo(ayuda);
-                });
-              }
-              const selector = $("<div>").css({ marginBottom: "8px" }).appendTo(element);
-              const area = $("<div>").css({ height: "300px", width: "100%" }).appendTo(element);
-              const vistaPrevia = $("<iframe>", {
-                title: "Vista previa de la plantilla",
-                sandbox: "",
-                referrerpolicy: "no-referrer",
-              }).css({ display: "none", height: "300px", width: "100%", border: "1px solid #ccc", background: "#fff" }).appendTo(element);
-              editorHtml = window.ace.edit(area[0], { mode: "ace/mode/html", useWorker: false, wrap: true });
-              editorHtml.setValue(datos.plantilla, -1);
-              editorHtml.on("change", () => form.updateData("plantilla", editorHtml.getValue()));
-              selector.dxButtonGroup({
-                items: [{ id: "codigo", text: "Código HTML" }, { id: "vista", text: "Vista previa" }],
-                keyExpr: "id",
-                selectionMode: "single",
-                selectedItemKeys: ["codigo"],
-                onSelectionChanged: event => {
-                  const mostrarVista = event.component.option("selectedItemKeys")[0] === "vista";
-                  area.toggle(!mostrarVista);
-                  vistaPrevia.toggle(mostrarVista);
-                  if (mostrarVista) vistaPrevia.prop("srcdoc", editorHtml.getValue());
-                  else editorHtml.resize();
-                },
-              });
+              editorHtml = crearEditorPlantilla(element, datos, false, value => form.updateData("plantilla", value));
             } },
             { dataField: "activo", label: { text: "Activo" }, editorType: "dxCheckBox" },
           ],
@@ -141,9 +150,17 @@ async function abrirNotificacion(editable) {
     if (!Array.isArray(datos.correos) || !datos.correos.every(correo => typeof correo === "string")) {
       throw new Error("La respuesta de destinatarios no es válida.");
     }
+    if (!editable && typeof datos.plantilla !== "string") {
+      throw new Error("La plantilla de la notificación no es válida.");
+    }
+    if (!editable && (!Array.isArray(datos.variables) || !datos.variables.every(variable => typeof variable === "string"))) {
+      throw new Error("Las variables de la notificación no son válidas.");
+    }
+    if (!editable && !window.ace) throw new Error("No fue posible cargar el editor HTML.");
     let correos = [...datos.correos];
     let lista;
     let editor;
+    let editorHtml;
     let validator;
     let eliminarButton;
     let ocupado = false;
@@ -181,7 +198,7 @@ async function abrirNotificacion(editable) {
       deferRendering: false,
       wrapperAttr: { class: "grid-detail-popup" },
       onHiding: event => { if (ocupado) event.cancel = true; },
-      onHidden: event => { event.component.dispose(); host.remove(); },
+      onHidden: event => { if (editorHtml) editorHtml.destroy(); event.component.dispose(); host.remove(); },
       onShown: () => lista.updateDimensions().catch(error => notifications.report(error)),
       contentTemplate: function (content) {
         const scroll = $("<div>").appendTo(content).dxScrollView({ height: "100%" }).dxScrollView("instance");
@@ -193,7 +210,9 @@ async function abrirNotificacion(editable) {
           items: [
             { dataField: "pagina", label: { text: "Página" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
             { dataField: "descripcion", label: { text: "Descripción" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
-            ...(!editable ? [{ dataField: "plantilla", label: { text: "Plantilla" }, editorType: "dxTextArea", editorOptions: { height: 150 } }] : []),
+            ...(!editable ? [{ dataField: "plantilla", label: { text: "Plantilla (HTML)" }, template: function (_, element) {
+              editorHtml = crearEditorPlantilla(element, datos, true);
+            } }] : []),
             ...(!editable ? [{ dataField: "activo", label: { text: "Activo" }, editorType: "dxCheckBox" }] : []),
           ],
         });

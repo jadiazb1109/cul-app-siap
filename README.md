@@ -31,13 +31,17 @@ posteriores, la preparación de modales y las operaciones con la API muestran
 un indicador de carga normal hasta recibir la respuesta.
 
 Al iniciar sesión, la aplicación abre la página Inicio.
+El submenú que contiene la página seleccionada se abre al cargar la página.
+Todos los menús pueden cerrarse manualmente aunque contengan la página seleccionada.
+El encabezado de cada página muestra su ruta dentro del menú.
 El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
 profesionales ficticios para demostración; no consulta ni representa datos reales.
 Los filtros actualizan el consolidado y el análisis de motivos.
 En Configuración, Notificaciones permite consultar, exportar, modificar la
 plantilla HTML y el estado, y asignar correos de copia según los permisos.
-El editor permite alternar entre el código HTML y una vista previa aislada;
-esta muestra las variables sin sustituir.
+Los modales de modificación y consulta permiten alternar entre el código HTML y
+una vista previa aislada; la consulta es de solo lectura y ambas vistas
+muestran las variables sin sustituir.
 Las variables de solicitud dependen de su tipo y no incluyen las respuestas de
 pruebas psicológicas. Solo se envían los datos cuyas variables se incluyan en
 la plantilla.
@@ -196,6 +200,31 @@ acción de Actualizar de la grid principal.
 
 ## Solicitudes de asesoría
 
+En Asesoría, después de Expedientes, se encuentran Sesiones CSP y Remisiones Ext.
+Sesiones CSP está pendiente de integración. Remisiones Ext permite consultar,
+adicionar, modificar y exportar remisiones; al adicionar se busca un expediente
+por identificación o nombre y se copian sus datos al formulario. La notificación
+a la EPS utiliza la plantilla configurada y conserva un historial.
+El modal Consultar muestra las notificaciones enviadas en una tabla.
+En Configuración > EPS se administran las EPS utilizadas en remisiones.
+La página tiene permisos independientes `eps:ver`, `:adicionar`, `:consultar`,
+`:modificar` y `:exportar`.
+EPS, contacto, teléfono y correo son obligatorios y se guardan en mayúsculas.
+Las EPS nuevas se crean activas; el estado puede cambiarse al modificarlas.
+En Remisiones Externas, Documentos permite consultar, cargar y eliminar
+documentos de la remisión seleccionada según los permisos correspondientes.
+La acción está deshabilitada para remisiones inactivas; los documentos
+eliminados se conservan en el historial.
+El catálogo de Motivos se comparte entre solicitudes y remisiones externas.
+En Consultar expediente, la pestaña Remisiones muestra las remisiones activas
+relacionadas y, al seleccionar una, sus datos y notificaciones enviadas.
+Esta pestaña requiere el permiso `remisiones_ext:ver`.
+La tabla de Expedientes muestra el usuario que creó cada expediente.
+En Administración > Parentescos se administra el catálogo de relaciones del
+acudiente. En el expediente se pueden registrar su nombre, teléfono y
+parentesco; estos datos también se copian al crear una remisión desde él. El
+parentesco se selecciona del catálogo y conserva la opción inactiva previamente
+asignada al expediente o a la remisión.
 En Asesoría > Solicitudes se puede actualizar, modificar, consultar y exportar.
 Las observaciones y el motivo con su descripción se muestran al desplegar la fila; las aceptaciones se
 consultan en el detalle de la solicitud. Las columnas se ajustan a su contenido.
@@ -212,11 +241,17 @@ se desactiva posteriormente. El modal de modificación muestra una línea de
 tiempo de cambios de estado con fecha y usuario. La consulta muestra el
 contenido en las pestañas Solicitud, Documentos, Gestiones y Citas.
 En Asesoría > Profesional, Agenda y Solicitudes muestran únicamente los
-registros activos asignados al profesional de la sesión. El acceso a estas
-páginas no requiere permisos adicionales; las acciones de Solicitudes
-conservan sus permisos habituales. Si el usuario no tiene un profesional
-activo asociado, se informa el motivo. Expedientes y Sesiones CSP están
-pendientes de integración.
+registros activos asignados al profesional de la sesión; Expedientes muestra
+los expedientes asignados. El acceso a Agenda y Solicitudes no requiere
+permisos adicionales; Expedientes requiere `expedientes:ver` y sus acciones
+conservan los permisos habituales.
+Si el usuario no tiene un profesional activo asociado, se informa el motivo.
+Sesiones CSP está pendiente de integración.
+Profesional > Remisiones Ext muestra las remisiones creadas por el usuario
+autenticado, incluidas las inactivas; las históricas sin usuario no aparecen.
+Requiere un profesional activo y los mismos permisos de remisiones y documentos
+que la página general. Al adicionar se puede buscar cualquier expediente.
+La página general conserva su alcance administrativo sin filtro por creador.
 Agenda permite alternar entre la grid y un calendario de citas con vistas de
 día, semana, semana laboral y mes. Inicialmente se muestra el calendario semanal.
 Asesoría > Agenda ofrece estas mismas vistas para las citas del período y
@@ -291,9 +326,9 @@ El formulario muestra el período actual en solo lectura y la grid muestra el
 período guardado. La API asigna el período vigente al guardar; las gestiones
 anteriores no tienen un período registrado.
 
-## Motivos de solicitud
+## Motivos
 
-En Administración > Motivos de solicitud se puede actualizar, adicionar,
+En Administración > Motivos se puede actualizar, adicionar,
 modificar, consultar y exportar. El motivo se asigna desde la modificación de
 una solicitud; las solicitudes previas pueden permanecer sin motivo.
 El modal de modificación recarga los motivos para mostrar los cambios recientes

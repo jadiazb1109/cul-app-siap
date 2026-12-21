@@ -59,6 +59,14 @@ export function columnasDocumentos(onVisualizar) {
 export async function abrirDocumentosSolicitud(idSolicitud, expediente = false) {
   const resource = expediente ? "/admin/expedientes" : "/admin/solicitudes-asesoria";
   const permiso = expediente ? "expedientes-documentos" : "solicitudes-documentos";
+  return abrirDocumentos(idSolicitud, resource, permiso, expediente ? "del expediente" : "de la solicitud");
+}
+
+export async function abrirDocumentosRemision(idRemision, resource = "/admin/remisiones-ext") {
+  return abrirDocumentos(idRemision, resource, "remisiones-ext-documentos", "de la remisión");
+}
+
+async function abrirDocumentos(idSolicitud, resource, permiso, entidad) {
   const puedeAgregar = tienePermiso(permiso, "adicionar");
   const puedeEliminar = tienePermiso(permiso, "eliminar");
   const base = resource + "/" + idSolicitud + "/documentos";
@@ -96,7 +104,7 @@ export async function abrirDocumentosSolicitud(idSolicitud, expediente = false) 
   }
   const popup = host.dxPopup({
     ...DEVEXTREME_CONFIG.gridPopup,
-    title: `Documentos ${expediente ? "del expediente" : "de la solicitud"} # ${idSolicitud}`,
+    title: `Documentos ${entidad} # ${idSolicitud}`,
     width: 900,
     maxWidth: "95vw",
     height: "85vh",

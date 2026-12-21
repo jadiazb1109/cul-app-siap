@@ -66,11 +66,17 @@ const configs = {
     sheet: "Géneros",
     fileName: "generos",
   },
+  parentescos: {
+    singular: "parentesco",
+    plural: "parentescos",
+    sheet: "Parentescos",
+    fileName: "parentescos",
+  },
   "motivos-solicitud": {
-    singular: "motivo de solicitud",
-    plural: "motivos de solicitud",
-    sheet: "Motivos de solicitud",
-    fileName: "motivos_solicitud",
+    singular: "motivo",
+    plural: "motivos",
+    sheet: "Motivos",
+    fileName: "motivos",
   },
   "estados-solicitud": {
     singular: "estado de solicitud",
