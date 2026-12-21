@@ -33,6 +33,7 @@ const paginas = {
   "expedientes-citas": [12, "expedientes_citas", true],
   "expedientes-documentos": [12, "expedientes_documentos", true],
   "expedientes-gestiones": [12, "expedientes_gestiones", true],
+  "expedientes-test": [12, "expedientes_test", true],
   prioridades: [13, "prioridades"],
   cargos: [14, "cargos"],
   profesionales: [15, "profesionales", true],

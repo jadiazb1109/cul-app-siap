@@ -44,6 +44,7 @@ let detailButton;
 let notifyButton;
 let deleteButton;
 let documentsButton;
+let detalle;
 let deleting = false;
 let notifying = false;
 
@@ -59,6 +60,7 @@ async function abrir(mode) {
     return;
   }
   const readOnly = mode === "consultar";
+  const puedeNotificar = key === null && tienePermiso("remisiones-ext", "notificar");
   let opciones;
   let data;
   try {
@@ -79,7 +81,13 @@ async function abrir(mode) {
   let form;
   let selector;
   let busqueda;
+  let cancelarButton;
+  let guardarButton;
+  let limpiarButton;
+  let notificarButton;
   let saving = false;
+  let guardada = false;
+  let remisionGuardada;
   let version = 0;
   const catalog = (name, field) => opciones[name].filter(item => item.activo || item.id === data[field]);
   const select = (name, field) => ({ dataSource: catalog(name, field), valueExpr: "id", displayExpr: "descripcion", searchEnabled: true });
@@ -111,10 +119,11 @@ async function abrir(mode) {
     toolbarItems: [
       { widget: "dxButton", toolbar: "bottom", location: "after", options: {
         ...DEVEXTREME_CONFIG.modalSecondaryButton, text: readOnly ? "Cerrar" : "Cancelar", onClick: () => popup.hide(),
+        onInitialized: event => { cancelarButton = event.component; },
       } },
       ...(!readOnly ? [{ widget: "dxButton", toolbar: "bottom", location: "after", options: {
         ...DEVEXTREME_CONFIG.modalPrimaryButton, text: "Guardar", onClick: async () => {
-          if (saving) return;
+          if (saving || guardada) return;
           if (key === null && !data.expediente_id) { notifications.error("Seleccione un expediente."); return; }
           const validation = form.validate();
           if (!validation.isValid) { notifications.error(validation.brokenRules[0].message); return; }
@@ -122,17 +131,93 @@ async function abrir(mode) {
           const payload = Object.fromEntries(fields.map(field => [field, values[field] ?? null]));
           if (key === null) payload.expediente_id = values.expediente_id;
           saving = true;
+          guardarButton.option("disabled", true);
+          form.option("disabled", true);
+          if (key === null) {
+            busqueda.option("disabled", true);
+            selector.option("disabled", true);
+          }
+          let result;
           try {
-            await apiRequest(key === null ? resource : `${resource}/${key}`, {
+            result = await apiRequest(key === null ? resource : `${resource}/${key}`, {
               method: key === null ? "POST" : "PUT", body: JSON.stringify(payload),
             });
+          } catch (error) {
+            notifications.error("No fue posible confirmar el guardado. Verifique la tabla antes de intentar nuevamente. " + error.message);
+            saving = false;
+            guardarButton.option("disabled", false);
+            form.option("disabled", false);
+            if (key === null) {
+              busqueda.option("disabled", false);
+              selector.option("disabled", false);
+            }
+            return;
+          }
+          if (key === null) guardada = true;
+          if (puedeNotificar) {
+            version++;
+            form.option("readOnly", true);
+            cancelarButton.option("text", "Cerrar");
+            guardarButton.option("visible", false);
+            limpiarButton.option("visible", true);
+            if (Number.isSafeInteger(result?.id) && result.id > 0 && result.activo === true) {
+              remisionGuardada = { ...result, eps: opciones.eps.find(item => item.id === result.eps_id)?.descripcion };
+              form.updateData(Object.fromEntries(fields.filter(field => Object.hasOwn(result, field)).map(field => [field, result[field]])));
+              if (notificarButton) notificarButton.option("visible", true);
+            }
+          } else {
             saving = false;
             popup.hide();
-            notifications.success("Remisión externa guardada correctamente.");
+          }
+          try {
             await grid.refresh();
-          } catch (error) { notifications.report(error); }
-          finally { saving = false; }
+            if (puedeNotificar && !remisionGuardada) {
+              notifications.error("La remisión se guardó, pero la respuesta no permite identificarla para notificar. Consulte la tabla.");
+            } else {
+              notifications.success(puedeNotificar
+                ? "Remisión externa guardada correctamente. Los datos se conservan en solo lectura."
+                : "Remisión externa guardada correctamente.");
+            }
+          } catch (error) {
+            notifications.error("La remisión se guardó, pero no fue posible actualizar la tabla: " + error.message +
+              (puedeNotificar && !remisionGuardada ? " La respuesta tampoco permite identificarla para notificar." : ""));
+          } finally {
+            saving = false;
+            if (puedeNotificar) form.option("disabled", false);
+          }
         },
+        onInitialized: event => { guardarButton = event.component; },
+      } }] : []),
+      ...(key === null ? [{ widget: "dxButton", toolbar: "bottom", location: "after", options: {
+        ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Limpiar", visible: false,
+        onInitialized: event => { limpiarButton = event.component; },
+        onClick: () => {
+          if (saving || !guardada) return;
+          version++;
+          busqueda.option("value", "");
+          selector.option({ dataSource: [], value: null });
+          form.option("readOnly", false);
+          form.resetValues();
+          data = { periodo_id: opciones.periodos.find(item => item.es_actual && item.activo)?.id };
+          form.option("formData", data);
+          [["eps_id", "eps"], ["tipo_identificacion_id", "tiposIdentificacion"],
+            ["genero_id", "generos"], ["acudiente_parentesco_id", "parentescos"]].forEach(([field, name]) => {
+            form.getEditor(field).option("dataSource", opciones[name].filter(item => item.activo));
+          });
+          busqueda.option("disabled", false);
+          selector.option("disabled", false);
+          guardada = false;
+          remisionGuardada = null;
+          cancelarButton.option("text", "Cancelar");
+          limpiarButton.option("visible", false);
+          if (notificarButton) notificarButton.option("visible", false);
+          guardarButton.option({ visible: true, disabled: false });
+        },
+      } }] : []),
+      ...(puedeNotificar ? [{ widget: "dxButton", toolbar: "bottom", location: "after", options: {
+        ...DEVEXTREME_CONFIG.modalPrimaryButton, text: "Notificar", visible: false,
+        onInitialized: event => { notificarButton = event.component; },
+        onClick: () => { if (!saving && guardada) abrirNotificacion(remisionGuardada, detalle, () => { if (host[0].isConnected) popup.hide(); }); },
       } }] : []),
     ],
     contentTemplate: content => {
@@ -254,13 +339,13 @@ async function eliminar() {
   }
 }
 
-function abrirNotificacion(detalle) {
-  const selected = grid.getSelectedRowsData()[0];
+function abrirNotificacion(selected, detalle, alNotificar) {
   if (!selected?.activo || notifying) return;
   notifying = true;
   let confirming = false;
   let sending = false;
   let attempted = false;
+  let notificada = false;
   let form;
   const data = { correo: selected.eps_correo || "" };
   const host = $("<div>").appendTo("body");
@@ -269,7 +354,12 @@ function abrirNotificacion(detalle) {
     title: "Notificar remisión externa", width: 600, maxWidth: "95vw", height: "auto",
     wrapperAttr: { class: "grid-edit-popup" },
     onHiding: event => { if (confirming || sending) event.cancel = true; },
-    onHidden: event => { notifying = false; event.component.dispose(); host.remove(); },
+    onHidden: event => {
+      notifying = false;
+      event.component.dispose();
+      host.remove();
+      if (notificada && alNotificar) alNotificar();
+    },
     toolbarItems: [
       { widget: "dxButton", toolbar: "bottom", location: "after", options: {
         ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cancelar", onClick: () => popup.hide(),
@@ -301,6 +391,7 @@ function abrirNotificacion(detalle) {
             await apiRequest(`${resource}/${selected.id}/notificaciones`, {
               method: "POST", body: JSON.stringify({ correo: String(data.correo).trim() }),
             });
+            notificada = true;
             sending = false;
             popup.hide();
             detalle.refresh(selected.id);
@@ -342,7 +433,7 @@ function initGrid() {
     if (deleteButton) deleteButton.option("disabled", deleting || inactivo);
     if (documentsButton) documentsButton.option("disabled", inactivo);
   };
-  const detalle = createExpandableGridDetail({
+  detalle = createExpandableGridDetail({
     load: async key => {
       return validarNotificacionesRemision(await apiRequest(`${resource}/${key}/notificaciones`));
     },
@@ -388,7 +479,7 @@ function initGrid() {
   if (tienePermiso("remisiones-ext", "modificar")) editButton = addGridAction(acciones, "edit", "Modificar", () => void abrir("modificar"), true);
   if (tienePermiso("remisiones-ext", "consultar")) detailButton = addGridAction(acciones, "search", "Consultar", () => void abrir("consultar"), true);
   if (tienePermiso("remisiones-ext", "eliminar")) deleteButton = addGridAction(acciones, "trash", "Eliminar", () => void eliminar(), true);
-  if (tienePermiso("remisiones-ext", "notificar")) notifyButton = addGridAction(acciones, "email", "Notificar", () => abrirNotificacion(detalle), true);
+  if (tienePermiso("remisiones-ext", "notificar")) notifyButton = addGridAction(acciones, "email", "Notificar", () => abrirNotificacion(grid.getSelectedRowsData()[0], detalle), true);
   if (tienePermiso("remisiones-ext-documentos", "ver")) documentsButton = addGridAction(acciones, "attach", "Documentos", () => {
     const selected = grid.getSelectedRowsData()[0];
     if (selected?.activo) void abrirDocumentosRemision(selected.id, resource);

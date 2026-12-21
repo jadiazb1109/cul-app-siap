@@ -108,8 +108,10 @@ function realizarTest(base, prueba) {
   });
 }
 
-export async function abrirAdicionarTest(solicitudId, profesional = false, correoSolicitante = null) {
-  const resource = profesional ? "/admin/profesional/solicitudes" : "/admin/solicitudes-asesoria";
+export async function abrirAdicionarTest(solicitudId, profesional = false, correoSolicitante = null, expediente = false) {
+  const resource = expediente
+    ? profesional ? "/admin/profesional/expedientes" : "/admin/expedientes"
+    : profesional ? "/admin/profesional/solicitudes" : "/admin/solicitudes-asesoria";
   const base = `${resource}/${solicitudId}/test`;
   const opciones = validarOpciones(await conCargaNormal(() => apiRequest(`${base}/opciones`)));
   return new Promise((resolve, reject) => {
@@ -191,7 +193,7 @@ export async function abrirAdicionarTest(solicitudId, profesional = false, corre
 
     const popup = host.dxPopup({
       ...DEVEXTREME_CONFIG.gridPopup,
-      title: `Adicionar test a la solicitud #${solicitudId}`,
+      title: `Adicionar test ${expediente ? "al expediente" : "a la solicitud"} #${solicitudId}`,
       width: 650, maxWidth: "95vw", height: "auto",
       wrapperAttr: { class: "grid-detail-popup" },
       onHiding: event => { if (ocupada) event.cancel = true; },

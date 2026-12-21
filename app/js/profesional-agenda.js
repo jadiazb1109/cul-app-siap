@@ -83,13 +83,13 @@ function tooltipCita(modelo) {
 }
 
 function init() {
-  async function actualizar() {
+  async function actualizar({ recargarOpciones = false } = {}) {
     if (actualizando) return;
     actualizando = true;
     if (botonActualizar) botonActualizar.option("disabled", true);
     if (botonAplicar) botonAplicar.option("disabled", true);
     try {
-      if (conFiltros && !opcionesCargadas) await cargarOpciones();
+      if (conFiltros && (!opcionesCargadas || recargarOpciones)) await cargarOpciones(opcionesCargadas);
       seleccionarCita(null);
       await grid.clearSelection();
       await grid.refresh();
@@ -102,7 +102,9 @@ function init() {
     }
   }
 
-  async function cargarOpciones() {
+  async function cargarOpciones(conservarSeleccion = false) {
+    const periodoSeleccionado = conservarSeleccion ? filtroPeriodo.option("value") : null;
+    const profesionalSeleccionado = conservarSeleccion ? filtroProfesional.option("value") : null;
     const opciones = await apiRequest("/admin/agenda/opciones");
     if (!Array.isArray(opciones?.periodos) || !Array.isArray(opciones?.profesionales) ||
         !opciones.periodos.every(item => Number.isSafeInteger(item.id) && typeof item.descripcion === "string" && typeof item.activo === "boolean" && typeof item.es_actual === "boolean") ||
@@ -112,9 +114,10 @@ function init() {
     filtroPeriodo.option("dataSource", opciones.periodos);
     filtroProfesional.option("dataSource", opciones.profesionales);
     const actual = opciones.periodos.find(item => item.es_actual && item.activo);
-    filtroPeriodo.option("value", actual?.id ?? null);
+    filtroPeriodo.option("value", conservarSeleccion ? periodoSeleccionado : actual?.id ?? null);
+    if (conservarSeleccion) filtroProfesional.option("value", profesionalSeleccionado);
     opcionesCargadas = true;
-    if (!actual) notifications.warning("No hay un período actual activo. Seleccione un período.");
+    if (!actual && !conservarSeleccion) notifications.warning("No hay un período actual activo. Seleccione un período.");
   }
 
   if (grid) {
@@ -122,7 +125,7 @@ function init() {
       posicionarHora = true;
       calendario.repaint();
     }
-    return actualizar();
+    return actualizar({ recargarOpciones: true });
   }
 
   if (conFiltros) {

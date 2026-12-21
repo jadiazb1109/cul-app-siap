@@ -34,6 +34,11 @@ Al iniciar sesión, la aplicación abre la página Inicio.
 El submenú que contiene la página seleccionada se abre al cargar la página.
 Todos los menús pueden cerrarse manualmente aunque contengan la página seleccionada.
 El encabezado de cada página muestra su ruta dentro del menú.
+Al seleccionar una página del menú, se vuelven a consultar sus datos y opciones
+disponibles, conservando los filtros actuales.
+En Expedientes, tanto en Asesoría como en Profesional, el botón Test permite
+administrar aplicaciones independientes de las solicitudes según los permisos
+del usuario. La vista Profesional solo accede a expedientes asignados.
 El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
 profesionales ficticios para demostración; no consulta ni representa datos reales.
 Los filtros actualizan el consolidado y el análisis de motivos.
@@ -205,6 +210,10 @@ Sesiones CSP está pendiente de integración. Remisiones Ext permite consultar,
 adicionar, modificar y exportar remisiones; al adicionar se busca un expediente
 por identificación o nombre y se copian sus datos al formulario. La notificación
 a la EPS utiliza la plantilla configurada y conserva un historial.
+Después de adicionar una remisión, si no se cuenta con permiso para notificar,
+el formulario se cierra. Con el permiso, conserva los datos en solo lectura
+hasta notificarla o cerrarlo; Limpiar permite registrar una nueva remisión.
+Al notificarse correctamente, se cierran los dos formularios.
 El modal Consultar muestra las notificaciones enviadas en una tabla.
 En Configuración > EPS se administran las EPS utilizadas en remisiones.
 La página tiene permisos independientes `eps:ver`, `:adicionar`, `:consultar`,

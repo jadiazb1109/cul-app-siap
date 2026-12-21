@@ -510,10 +510,7 @@ async function showDetail() {
 }
 
 function initSolicitudesGrid() {
-  if (grid) {
-    if (profesional) void actualizar();
-    return;
-  }
+  if (grid) return actualizarSolicitudes(grid);
   async function actualizar() {
     try {
       await actualizarSolicitudes(grid);
