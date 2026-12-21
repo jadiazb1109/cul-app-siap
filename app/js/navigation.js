@@ -9,7 +9,7 @@ import { initProfesionalesGrid } from "./profesionales.js";
 import { initSolicitudesGrid, initSolicitudesProfesionalGrid } from "./solicitudes.js";
 import { initAgendaGrid, initAgendaProfesionalGrid } from "./profesional-agenda.js";
 import { initDashboardIndicadores } from "./dashboard-indicadores.js";
-import { initExpedientesGrid } from "./expedientes.js";
+import { initExpedientesGrid, initExpedientesProfesionalGrid } from "./expedientes.js";
 import { tienePermiso } from "./permisos.js";
 import { iniciarCargaPagina, notify } from "./devextreme-config.js";
 import { initNotificacionesGrid } from "./notificaciones.js";
@@ -134,6 +134,38 @@ function menuPermitido(items) {
     }
     return tienePermiso(item.id, "ver") ? [item] : [];
   });
+}
+
+function buscarRutaMenu(items, pageId) {
+  for (const item of items) {
+    if (item.id === pageId) return [item.text];
+    if (item.items) {
+      const ruta = buscarRutaMenu(item.items, pageId);
+      if (ruta) return [item.text, ...ruta];
+    }
+  }
+  return null;
+}
+
+function mostrarRutaMenu(pageId, menuInstance) {
+  const page = document.getElementById(pageId + "-page");
+  if (!page || page.querySelector(".page-menu-path")) return;
+  const heading = page.querySelector(".admin-page-header > h2, .panel-header h3, .inicio-welcome h2");
+  if (!heading) return;
+
+  const ruta = buscarRutaMenu(menuInstance.option("items"), pageId) || [titles[pageId][0]];
+  const path = document.createElement("nav");
+  path.className = "page-menu-path";
+  path.setAttribute("aria-label", "Ruta del menú");
+  path.textContent = ruta.join(" > ");
+
+  if (heading.parentElement.classList.contains("admin-page-header")) {
+    const title = document.createElement("div");
+    heading.before(title);
+    title.append(path, heading);
+  } else {
+    heading.before(path);
+  }
 }
 
 function updateSelectedMenuStyle(event) {
@@ -271,11 +303,6 @@ export function initNavigation(initialPageId = "dashboard") {
     selectionMode: "single",
     selectByClick: false,
     onSelectionChanged: updateSelectedMenuStyle,
-    onItemCollapsed: function (event) {
-      if (pageGroups[event.itemData.id]?.includes(currentMenuPage)) {
-        event.component.expandItem(event.itemData.id);
-      }
-    },
     onItemClick: function (event) {
       if (event.itemData.items) return;
       if (!titles[event.itemData.id]) return;
@@ -327,7 +354,10 @@ export function navigate(pageId, updateUrl = true) {
   }
 
   const menuInstance = $("#main-menu").dxTreeView("instance");
-  if (menuInstance) syncMenuState(pageId, menuInstance);
+  if (menuInstance) {
+    syncMenuState(pageId, menuInstance);
+    mostrarRutaMenu(pageId, menuInstance);
+  }
 
   $(".page").removeClass("active");
   $("#" + pageId + "-page").addClass("active");
@@ -354,6 +384,7 @@ export function navigate(pageId, updateUrl = true) {
     if (pageId === "solicitudes") inicializacion = initSolicitudesGrid();
     if (pageId === "agenda") inicializacion = initAgendaGrid();
     if (pageId === "expedientes") inicializacion = initExpedientesGrid();
+    if (pageId === "profesional-expedientes") inicializacion = initExpedientesProfesionalGrid();
     if (pageId === "dashboard-indicadores") inicializacion = initDashboardIndicadores();
     if (pageId === "profesional-solicitudes") inicializacion = initSolicitudesProfesionalGrid();
     if (pageId === "profesional-agenda") inicializacion = initAgendaProfesionalGrid();

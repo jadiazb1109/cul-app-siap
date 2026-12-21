@@ -3,7 +3,7 @@ import { DEVEXTREME_CONFIG, createGridNotifications } from "./devextreme-config.
 import { tienePermiso } from "./permisos.js";
 import { columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
-import { validarNotificacionesRemision } from "./remisiones-ext.js";
+import { crearGridNotificacionesRemision, validarNotificacionesRemision } from "./remisiones-ext.js";
 
 const notifications = createGridNotifications();
 
@@ -271,18 +271,7 @@ function renderizarRemisiones(container, scroll, base, estaCerrado) {
   $("<h3>").text("Notificaciones enviadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(notificaciones);
   $("<hr>", { class: "inicio-divider" }).appendTo(notificaciones);
   const estado = $("<div>", { "aria-live": "polite" }).appendTo(notificaciones);
-  const notificacionesPanel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" })
-    .appendTo(notificaciones).hide();
-  const notificacionesElement = $("<div>").appendTo(notificacionesPanel);
-  const listaNotificaciones = notificacionesElement.dxDataGrid({
-    ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
-    dataSource: [], searchPanel: { visible: true, placeholder: "Buscar notificación..." },
-    noDataText: "No hay notificaciones enviadas.",
-    columns: [
-      { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
-      { dataField: "correo", caption: "Correo" }, { dataField: "usuario", caption: "Usuario" },
-    ],
-  }).dxDataGrid("instance");
+  const { panel: notificacionesPanel, grid: listaNotificaciones } = crearGridNotificacionesRemision(notificaciones);
   let version = 0;
   return gridElement.dxDataGrid({
     ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,

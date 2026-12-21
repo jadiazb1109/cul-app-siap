@@ -7,11 +7,11 @@ const notifications = createGridNotifications();
 const fields = ["periodo_id", "eps_id", "eps_contacto", "eps_telefono", "eps_correo",
   "tipo_identificacion_id", "numero_identificacion",
   "lugar_expedicion_identificacion", "nombre_completo", "correo", "telefono", "fecha_nacimiento",
-  "genero_id", "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco",
+  "genero_id", "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco_id",
   "motivo_id", "motivo_descripcion"];
 const expedienteFields = ["tipo_identificacion_id", "numero_identificacion", "lugar_expedicion_identificacion",
   "nombre_completo", "correo", "telefono", "fecha_nacimiento", "genero_id",
-  "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco"];
+  "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco_id"];
 
 export function validarNotificacionesRemision(registros) {
   if (!Array.isArray(registros) || !registros.every(item =>
@@ -20,6 +20,21 @@ export function validarNotificacionesRemision(registros) {
     throw new Error("La respuesta de notificaciones no es válida.");
   }
   return registros;
+}
+
+export function crearGridNotificacionesRemision(container) {
+  const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" })
+    .appendTo(container).hide();
+  const grid = $("<div>").appendTo(panel).dxDataGrid({
+    ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
+    dataSource: [], searchPanel: { visible: true, placeholder: "Buscar notificación..." },
+    noDataText: "No hay notificaciones enviadas.",
+    columns: [
+      { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
+      { dataField: "correo", caption: "Correo" }, { dataField: "usuario", caption: "Usuario" },
+    ],
+  }).dxDataGrid("instance");
+  return { panel, grid };
 }
 
 function crearModuloRemisiones(pageId, resource) {
@@ -52,7 +67,7 @@ async function abrir(mode) {
       key === null ? Promise.resolve({}) : readOnly
         ? apiRequest(`${resource}/${key}`) : Promise.resolve({ ...grid.getSelectedRowsData()[0] }),
     ]));
-    if (!["periodos", "eps", "tiposIdentificacion", "generos", "motivos"].every(name => Array.isArray(opciones[name]))) {
+    if (!["periodos", "eps", "tiposIdentificacion", "generos", "motivos", "parentescos"].every(name => Array.isArray(opciones[name]))) {
       throw new Error("La respuesta de opciones de remisiones no es válida.");
     }
     if (key === null) data.periodo_id = opciones.periodos.find(item => item.es_actual && item.activo)?.id;
@@ -140,7 +155,7 @@ async function abrir(mode) {
             form.getEditor("eps_id").option("dataSource", opciones.eps.filter(item => item.activo || item.id === selected?.info_eps));
             form.updateData("eps_id", selected?.info_eps ?? null);
             if (selected) {
-              [["tipo_identificacion_id", "tiposIdentificacion"], ["genero_id", "generos"]].forEach(([field, name]) => {
+              [["tipo_identificacion_id", "tiposIdentificacion"], ["genero_id", "generos"], ["acudiente_parentesco_id", "parentescos"]].forEach(([field, name]) => {
                 form.getEditor(field).option("dataSource", opciones[name].filter(item => item.activo || item.id === selected[field]));
               });
               expedienteFields.forEach(field => form.updateData(field, selected[field] ?? null));
@@ -183,12 +198,34 @@ async function abrir(mode) {
           { dataField: "telefono", label: { text: "Teléfono" }, editorOptions: { maxLength: 30 }, validationRules: required("El teléfono es obligatorio.") },
           { dataField: "acudiente_nombre_completo", label: { text: "Nombre del acudiente" }, colSpan: 2, editorOptions: { maxLength: 500 }, validationRules: required("El nombre del acudiente es obligatorio.") },
           { dataField: "acudiente_telefono", label: { text: "Teléfono del acudiente" }, editorOptions: { maxLength: 500 }, validationRules: required("El teléfono del acudiente es obligatorio.") },
-          { dataField: "acudiente_parentesco", label: { text: "Parentesco del acudiente" }, editorOptions: { maxLength: 500 }, validationRules: required("El parentesco del acudiente es obligatorio.") },
+          { dataField: "acudiente_parentesco_id", label: { text: "Parentesco del acudiente" }, editorType: "dxSelectBox", editorOptions: select("parentescos", "acudiente_parentesco_id"), validationRules: required("El parentesco del acudiente es obligatorio.") },
           { dataField: "genero_id", label: { text: "Género" }, editorType: "dxSelectBox", editorOptions: { ...select("generos", "genero_id"), showClearButton: true }, validationRules: required("El género es obligatorio.") },
           { dataField: "motivo_id", label: { text: "Motivo" }, editorType: "dxSelectBox", editorOptions: { ...select("motivos", "motivo_id"), showClearButton: true }, validationRules: required("El motivo es obligatorio.") },
           { dataField: "motivo_descripcion", label: { text: "Descripción del motivo" }, editorType: "dxTextArea", colSpan: 2, editorOptions: { height: 160 }, validationRules: required("La descripción del motivo es obligatoria.") },
         ] }],
       }).dxForm("instance");
+      if (readOnly) {
+        $("<h3>").text("Notificaciones enviadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(body);
+        $("<hr>", { class: "inicio-divider" }).appendTo(body);
+        const estado = $("<div>", { "aria-live": "polite" }).text("Cargando notificaciones...").appendTo(body);
+        const { panel, grid: lista } = crearGridNotificacionesRemision(body);
+        const actual = version;
+        apiRequest(`${resource}/${key}/notificaciones`)
+          .then(validarNotificacionesRemision)
+          .then(registros => {
+            if (!host[0].isConnected || actual !== version) return;
+            estado.text("");
+            lista.option("dataSource", registros);
+            panel.show();
+            return lista.updateDimensions();
+          })
+          .then(() => { if (host[0].isConnected && actual === version) return scroll.update(); })
+          .catch(error => {
+            if (!host[0].isConnected || actual !== version) return;
+            estado.text("No fue posible cargar las notificaciones.");
+            notifications.report(error);
+          });
+      }
     },
   }).dxPopup("instance");
   popup.show();

@@ -8,8 +8,7 @@ import { renderizarConsultaExpediente } from "./consulta-expediente.js";
 
 const resource = "/admin/expedientes";
 const notifications = createGridNotifications();
-let grid;
-let iniciando;
+let gridGeneral;
 let opciones;
 let popupAbierto = false;
 
@@ -70,7 +69,7 @@ export async function abrirExpedienteDesdeSolicitud(solicitud, guardar, alGuarda
   await abrirFormulario("adicionar", solicitud, { guardar, alGuardar });
 }
 
-async function abrirFormulario(modo, registro, desdeSolicitud = null) {
+async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen = gridGeneral) {
   if (popupAbierto) return;
   popupAbierto = true;
   let datos;
@@ -136,10 +135,12 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
             method: modo === "adicionar" ? "POST" : "PUT", body: JSON.stringify(body),
           });
           guardado = true;
-          guardando = false;
-          popup.hide();
+          if (modo === "adicionar") {
+            guardando = false;
+            popup.hide();
+          }
           if (desdeSolicitud) await desdeSolicitud.alGuardar();
-          if (grid) await grid.refresh();
+          if (gridOrigen) await gridOrigen.refresh();
           notifications.success(desdeSolicitud ? "Expediente creado y asignado" : modo === "adicionar" ? "Expediente creado" : "Expediente actualizado");
         } catch (error) {
           if (guardado) notifications.error("El expediente se guardó, pero no fue posible actualizar la tabla: " + error.message);
@@ -246,8 +247,11 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null) {
   popup.show();
 }
 
-export function initExpedientesGrid() {
-  if (grid) return;
+function crearInicializadorExpedientes(prefijo, profesional) {
+  let grid;
+  let iniciando;
+  return function initGrid() {
+  if (grid) return grid.refresh().catch(error => notifications.report(error));
   if (iniciando) return iniciando;
   iniciando = (async () => {
     opciones = await cargarOpcionesExpedientes();
@@ -255,9 +259,11 @@ export function initExpedientesGrid() {
     let consultar;
     let documentos;
     let gestiones;
-    grid = $("#expedientes-grid").dxDataGrid({
+    grid = $("#" + prefijo + "-grid").dxDataGrid({
       ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
-      dataSource: new DevExpress.data.CustomStore({ key: "id", load: () => apiRequest(resource) }),
+      dataSource: new DevExpress.data.CustomStore({
+        key: "id", load: () => apiRequest(profesional ? "/admin/profesional/expedientes" : resource),
+      }),
       selection: { mode: "single" }, searchPanel: { visible: true, placeholder: "Buscar expediente..." },
       errorRowEnabled: false, onDataErrorOccurred: event => notifications.report(event.error),
       onSelectionChanged: event => {
@@ -265,34 +271,41 @@ export function initExpedientesGrid() {
         [modificar, consultar, documentos, gestiones].forEach(boton => boton?.option("disabled", deshabilitado));
       },
       columns: [
-        { dataField: "id", caption: "Expediente" },
+        { dataField: "id", caption: "ID" },
         { dataField: "fecha", caption: "Fecha", dataType: "datetime", format: "yyyy-MM-dd HH:mm" },
         { dataField: "periodo", caption: "Período" }, { dataField: "estado", caption: "Estado" },
         { dataField: "profesional_nombre", caption: "Profesional" }, { dataField: "tipo_identificacion", caption: "Tipo de identificación" },
         { dataField: "numero_identificacion", caption: "Número de identificación" },
         { dataField: "nombre_completo", caption: "Nombre completo" }, { dataField: "programa", caption: "Programa" },
+        { dataField: "usuario", caption: "Usuario" },
       ],
     }).dxDataGrid("instance");
+    if (!profesional) gridGeneral = grid;
     const seleccionado = () => grid.getSelectedRowsData()[0];
-    addGridAction("#expedientes-actions", "refresh", "Actualizar", async () => {
+    const acciones = "#" + prefijo + "-actions";
+    addGridAction(acciones, "refresh", "Actualizar", async () => {
       try { await grid.refresh(); } catch (error) { notifications.report(error); }
     });
-    if (tienePermiso("expedientes", "adicionar")) addGridAction("#expedientes-actions", "add", "Adicionar", () => void abrirFormulario("adicionar"));
-    if (tienePermiso("expedientes", "modificar")) modificar = addGridAction("#expedientes-actions", "edit", "Modificar", () => {
-      const item = seleccionado(); if (item) void abrirFormulario("modificar", item);
+    if (tienePermiso("expedientes", "adicionar")) addGridAction(acciones, "add", "Adicionar", () => void abrirFormulario("adicionar", undefined, null, grid));
+    if (tienePermiso("expedientes", "modificar")) modificar = addGridAction(acciones, "edit", "Modificar", () => {
+      const item = seleccionado(); if (item) void abrirFormulario("modificar", item, null, grid);
     }, true);
-    if (tienePermiso("expedientes", "consultar")) consultar = addGridAction("#expedientes-actions", "search", "Consultar", () => {
-      const item = seleccionado(); if (item) void abrirFormulario("consultar", item);
+    if (tienePermiso("expedientes", "consultar")) consultar = addGridAction(acciones, "search", "Consultar", () => {
+      const item = seleccionado(); if (item) void abrirFormulario("consultar", item, null, grid);
     }, true);
-    if (tienePermiso("expedientes-documentos", "ver")) documentos = addGridAction("#expedientes-actions", "attach", "Documentos", () => {
+    if (tienePermiso("expedientes-documentos", "ver")) documentos = addGridAction(acciones, "attach", "Documentos", () => {
       const item = seleccionado(); if (item) void abrirDocumentosSolicitud(item.id, true);
     }, true);
-    if (tienePermiso("expedientes-gestiones", "ver")) gestiones = addGridAction("#expedientes-actions", "comment", "Gestiones", () => {
+    if (tienePermiso("expedientes-gestiones", "ver")) gestiones = addGridAction(acciones, "comment", "Gestiones", () => {
       const item = seleccionado(); if (item) void abrirGestionesSolicitud(item, true);
     }, true);
-    if (tienePermiso("expedientes", "exportar")) addGridAction("#expedientes-actions", "exportxlsx", "Exportar a Excel", async () => {
+    if (tienePermiso("expedientes", "exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async () => {
       try { await exportDataGridToExcel(grid, "expedientes", "Expedientes"); } catch (error) { notifications.report(error); }
     });
   })().catch(error => notifications.report(error)).finally(() => { iniciando = null; });
   return iniciando;
+  };
 }
+
+export const initExpedientesGrid = crearInicializadorExpedientes("expedientes", false);
+export const initExpedientesProfesionalGrid = crearInicializadorExpedientes("profesional-expedientes", true);

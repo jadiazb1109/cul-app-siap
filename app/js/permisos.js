@@ -29,6 +29,7 @@ const paginas = {
   "solicitudes-citas": [11, "solicitudes_citas", true],
   agenda: [11, "solicitudes_citas", true],
   expedientes: [12, "expedientes", true],
+  "profesional-expedientes": [12, "expedientes", true],
   "expedientes-citas": [12, "expedientes_citas", true],
   "expedientes-documentos": [12, "expedientes_documentos", true],
   "expedientes-gestiones": [12, "expedientes_gestiones", true],
