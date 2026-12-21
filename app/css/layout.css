@@ -61,11 +61,21 @@
 }
 
 .sidebar-footer {
+  position: relative;
   flex-shrink: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid transparent;
   padding-top: 8px;
   padding-bottom: 4px;
 }
+.sidebar-separator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: color-mix(in srgb, currentColor 50%, transparent);
+  pointer-events: none;
+}
+.sidebar-footer > .sidebar-separator { top: -1px; }
 #personalizacion-menu { height: auto; }
 #logout-button .dx-button-content { justify-content: flex-start; padding-left: 39px; }
 .workspace { min-width: 0; position: relative; isolation: isolate; }
@@ -132,6 +142,7 @@
   font-size: 10px;
 }
 .sidebar-profile {
+  position: relative;
   display: flex;
   flex: 0 0 76px;
   align-items: center;
@@ -139,8 +150,9 @@
   height: 76px;
   margin: 0;
   padding: 0 14px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid transparent;
 }
+.sidebar-profile > .sidebar-separator { bottom: -1px; }
 .sidebar-profile strong,
 .sidebar-profile span { display: block; }
 .sidebar-profile strong { font-size: 13px; }

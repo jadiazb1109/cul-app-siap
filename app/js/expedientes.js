@@ -5,6 +5,7 @@ import { abrirDocumentosSolicitud } from "./solicitudes-documentos.js";
 import { abrirGestionesSolicitud } from "./solicitudes-gestiones.js";
 import { renderizarHistorial, validarHistorial } from "./historial-estados.js";
 import { renderizarConsultaExpediente } from "./consulta-expediente.js";
+import { abrirResultadosSolicitud } from "./solicitudes-resultados.js";
 
 const resource = "/admin/expedientes";
 const notifications = createGridNotifications();
@@ -251,7 +252,11 @@ function crearInicializadorExpedientes(prefijo, profesional) {
   let grid;
   let iniciando;
   return function initGrid() {
-  if (grid) return grid.refresh().catch(error => notifications.report(error));
+  if (grid) {
+    return Promise.all([cargarOpcionesExpedientes(), grid.refresh()]).then(([actualizadas]) => {
+      opciones = actualizadas;
+    });
+  }
   if (iniciando) return iniciando;
   iniciando = (async () => {
     opciones = await cargarOpcionesExpedientes();
@@ -259,6 +264,7 @@ function crearInicializadorExpedientes(prefijo, profesional) {
     let consultar;
     let documentos;
     let gestiones;
+    let test;
     grid = $("#" + prefijo + "-grid").dxDataGrid({
       ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
       dataSource: new DevExpress.data.CustomStore({
@@ -268,7 +274,7 @@ function crearInicializadorExpedientes(prefijo, profesional) {
       errorRowEnabled: false, onDataErrorOccurred: event => notifications.report(event.error),
       onSelectionChanged: event => {
         const deshabilitado = event.selectedRowKeys.length !== 1;
-        [modificar, consultar, documentos, gestiones].forEach(boton => boton?.option("disabled", deshabilitado));
+        [modificar, consultar, documentos, gestiones, test].forEach(boton => boton?.option("disabled", deshabilitado));
       },
       columns: [
         { dataField: "id", caption: "ID" },
@@ -298,6 +304,14 @@ function crearInicializadorExpedientes(prefijo, profesional) {
     }, true);
     if (tienePermiso("expedientes-gestiones", "ver")) gestiones = addGridAction(acciones, "comment", "Gestiones", () => {
       const item = seleccionado(); if (item) void abrirGestionesSolicitud(item, true);
+    }, true);
+    if (tienePermiso("expedientes-test", "ver")) test = addGridAction(acciones, "bulletlist", "Test", async () => {
+      const item = seleccionado();
+      if (!item) return;
+      test.option("disabled", true);
+      try { await abrirResultadosSolicitud(item.id, profesional, async () => {}, null, true); }
+      catch (error) { notifications.report(error); }
+      finally { test.option("disabled", grid.getSelectedRowKeys().length !== 1); }
     }, true);
     if (tienePermiso("expedientes", "exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async () => {
       try { await exportDataGridToExcel(grid, "expedientes", "Expedientes"); } catch (error) { notifications.report(error); }

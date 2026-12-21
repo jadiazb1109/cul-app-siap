@@ -37,8 +37,10 @@ function validarResultado(resultado) {
   return resultado;
 }
 
-export async function consultarResultadoPrueba(solicitudId, respuestaId, profesional = false) {
-  const base = profesional ? "/admin/profesional/solicitudes" : resource;
+export async function consultarResultadoPrueba(solicitudId, respuestaId, profesional = false, expediente = false) {
+  const base = expediente
+    ? profesional ? "/admin/profesional/expedientes" : "/admin/expedientes"
+    : profesional ? "/admin/profesional/solicitudes" : resource;
   return validarResultado(await apiRequest(`${base}/${solicitudId}/test/${respuestaId}`));
 }
 
@@ -134,16 +136,19 @@ function abrirRespuestas(respuesta) {
   return popup.show();
 }
 
-export async function abrirResultadosSolicitud(solicitudId, profesional = false, onActualizada = async () => {}, correoSolicitante = null) {
-  const base = profesional ? "/admin/profesional/solicitudes" : resource;
+export async function abrirResultadosSolicitud(solicitudId, profesional = false, onActualizada = async () => {}, correoSolicitante = null, expediente = false) {
+  const base = expediente
+    ? profesional ? "/admin/profesional/expedientes" : "/admin/expedientes"
+    : profesional ? "/admin/profesional/solicitudes" : resource;
+  const permiso = expediente ? "expedientes-test" : "solicitudes-test";
   let pruebas = validarPruebasRealizadas(await conCargaNormal(() => apiRequest(`${base}/${solicitudId}/test`)));
   if (!pruebas.every(item => typeof item.eliminable === "boolean")) {
     throw new Error("La respuesta de test de la solicitud no es válida.");
   }
-  const puedeConsultar = tienePermiso("solicitudes-test", "consultar");
-  const puedeResultados = tienePermiso("solicitudes-test", "consultar_resultados");
-  const puedeAdicionar = tienePermiso("solicitudes-test", "adicionar");
-  const puedeEliminar = tienePermiso("solicitudes-test", "eliminar");
+  const puedeConsultar = tienePermiso(permiso, "consultar");
+  const puedeResultados = tienePermiso(permiso, "consultar_resultados");
+  const puedeAdicionar = tienePermiso(permiso, "adicionar");
+  const puedeEliminar = tienePermiso(permiso, "eliminar");
   const host = $("<div>").appendTo("body");
   let cerrado = false;
   let ocupada = false;
@@ -176,7 +181,7 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
     seccionResultado.show();
     mostrarCargaResultados(resultados);
     try {
-      const resultado = await consultarResultadoPrueba(solicitudId, prueba.id, profesional);
+      const resultado = await consultarResultadoPrueba(solicitudId, prueba.id, profesional, expediente);
       if (cerrado || consulta !== version) return;
       mostrarResultado(resultados, resultado);
       await scroll.update();
@@ -237,7 +242,7 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
     ocupada = true;
     actualizarAcciones();
     try {
-      if (!await abrirAdicionarTest(solicitudId, profesional, correoSolicitante)) return;
+      if (!await abrirAdicionarTest(solicitudId, profesional, correoSolicitante, expediente)) return;
       try {
         const actualizadas = validarPruebasRealizadas(
           await conCargaNormal(() => apiRequest(`${base}/${solicitudId}/test`))
@@ -266,8 +271,8 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
   }
   const popup = host.dxPopup({
     ...DEVEXTREME_CONFIG.gridPopup,
-    title: `Test de la solicitud #${solicitudId}`,
-    width: 850, maxWidth: "95vw", height: "85vh",
+    title: `Test ${expediente ? "del expediente" : "de la solicitud"} #${solicitudId}`,
+    width: 1200, maxWidth: "95vw", height: "85vh",
     wrapperAttr: { class: "grid-detail-popup" },
     toolbarItems: [{ widget: "dxButton", toolbar: "bottom", location: "after",
       options: { ...DEVEXTREME_CONFIG.modalSecondaryButton, text: "Cerrar", onClick: () => popup.hide() } }],
@@ -295,6 +300,7 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
       lista = $("<div>").appendTo(panel).dxDataGrid({
         ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
         dataSource: pruebas, keyExpr: "id", height: 300,
+        scrolling: { showScrollbar: "always" },
         selection: { mode: "single" },
         searchPanel: { visible: true, placeholder: "Buscar test..." },
         columns: [
@@ -327,4 +333,5 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
     },
   }).dxPopup("instance");
   await popup.show();
+  if (!cerrado) await lista.updateDimensions();
 }

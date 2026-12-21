@@ -15,14 +15,20 @@ let detailPopup;
 let detailForm;
 let usuariosRoles;
 
+const cargos = new DevExpress.data.CustomStore({
+  key: "id",
+  loadMode: "raw",
+  load: () => apiRequest("/admin/usuarios-cargos"),
+});
+
 function canResetPassword(keys) {
   const userId = getAuthUserId();
   return !resetting && userId !== null && keys.length === 1 && String(keys[0]) !== String(userId);
 }
 
 function payload(values) {
-  const { usuario, nombre, correo, activo } = values;
-  return { usuario, nombre, correo, activo };
+  const { usuario, nombre, correo, activo, cargo_id } = values;
+  return { usuario, nombre, correo, activo, cargo_id };
 }
 
 function createUser(values) {
@@ -71,6 +77,7 @@ async function showDetail() {
               { dataField: "usuario", label: { text: "Usuario" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
               { dataField: "nombre", label: { text: "Nombre" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
               { dataField: "correo", label: { text: "Correo" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
+              { dataField: "cargo", label: { text: "Cargo" }, editorOptions: { ...DEVEXTREME_CONFIG.textBox } },
               { dataField: "activo", label: { text: "Activo" }, editorType: "dxCheckBox" },
             ],
           }).dxForm("instance");
@@ -78,7 +85,9 @@ async function showDetail() {
       }).dxPopup("instance");
     }
     detailPopup.show();
-    detailForm.option("formData", row);
+    detailForm.option("formData", {
+      ...row, cargo: row.cargo ? row.cargo + (row.cargo_activo ? "" : " (inactivo)") : "",
+    });
   } catch (error) {
     notifications.report(error);
   } finally {
@@ -118,7 +127,26 @@ export function initUsuariosGrid() {
         : null,
     }, actualizar),
     ...userRolesDetail.options,
-    onEditorPreparing: prepareModalGridEditor,
+    onEditorPreparing: function (event) {
+      prepareModalGridEditor(event);
+      if (event.parentType === "dataRow" && event.dataField === "cargo_id") {
+        const row = event.row?.data;
+        const cargoInactivo = row?.cargo_id && row.cargo_activo === false
+          ? { id: row.cargo_id, descripcion: row.cargo + " (inactivo)", disabled: true }
+          : null;
+        event.editorOptions.dataSource = new DevExpress.data.CustomStore({
+          key: "id",
+          loadMode: "raw",
+          load: async () => {
+            const activos = await apiRequest("/admin/usuarios-cargos");
+            return cargoInactivo ? [...activos, cargoInactivo] : activos;
+          },
+        });
+        event.editorOptions.searchEnabled = true;
+        event.editorOptions.showClearButton = true;
+        event.editorOptions.placeholder = "Seleccione un cargo";
+      }
+    },
     dataSource: new DevExpress.data.CustomStore({
       key: "id",
       load: () => apiRequest(resource),
@@ -201,6 +229,11 @@ export function initUsuariosGrid() {
           { type: "email", message: "Ingrese un correo válido." },
           { type: "stringLength", max: 150, message: "El correo no puede superar los 150 caracteres." },
         ],
+      },
+      {
+        dataField: "cargo_id", caption: "Cargo", visible: false,
+        formItem: { visible: true, colSpan: 3 },
+        lookup: { dataSource: cargos, valueExpr: "id", displayExpr: "descripcion" },
       },
       { dataField: "activo", caption: "Activo", dataType: "boolean", formItem: { colSpan: 3 } },
       { type: "buttons", visible: false, showInColumnChooser: false },

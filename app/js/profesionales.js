@@ -100,7 +100,7 @@ async function showDetail() {
 }
 
 export function initProfesionalesGrid() {
-  if (grid) return;
+  if (grid) return actualizarProfesionales(grid);
 
   async function actualizar() {
     try {

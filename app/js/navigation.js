@@ -364,6 +364,12 @@ export function navigate(pageId, updateUrl = true) {
   $(".sidebar").removeClass("open");
 
   const carga = iniciarCargaPagina();
+  const elementoGrid = document.getElementById(pageId + "-grid");
+  const gridExistente = elementoGrid && DevExpress.ui.dxDataGrid.getInstance(elementoGrid);
+  const paginasConActualizacionPropia = new Set([
+    "profesionales", "solicitudes", "profesional-solicitudes", "agenda", "profesional-agenda",
+    "expedientes", "profesional-expedientes",
+  ]);
   let cancelada = false;
   let dejarDeEsperar = () => {};
   cancelarCargaPagina = () => {
@@ -391,6 +397,9 @@ export function navigate(pageId, updateUrl = true) {
     if (pageId === "periodos") inicializacion = initPeriodosGrid();
     if (pageId === "tipos-identificacion") inicializacion = initTiposIdentificacionGrid();
     initCatalogoDescripcion(pageId);
+    if (gridExistente && !paginasConActualizacionPropia.has(pageId)) {
+      inicializacion = gridExistente.refresh();
+    }
     Promise.resolve(inicializacion).then(() => {
       if (!cancelada) dejarDeEsperar = esperarCargaGrid(pageId, carga.completar);
     }).catch(error => {
