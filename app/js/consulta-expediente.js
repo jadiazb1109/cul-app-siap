@@ -3,12 +3,14 @@ import { DEVEXTREME_CONFIG, createGridNotifications } from "./devextreme-config.
 import { tienePermiso } from "./permisos.js";
 import { columnasDocumentos, visualizarDocumento } from "./solicitudes-documentos.js";
 import { renderizarHistorial, validarHistorial, validarHistorialCita } from "./historial-estados.js";
-import { crearGridNotificacionesRemision, validarNotificacionesRemision } from "./remisiones-ext.js";
+import { crearGridNotificacionesRemision, validarNotificacionesRemision } from "./remisiones-externas.js";
+import { crearSeccionSesionesCsp, filtrarSesionesActivas } from "./sesiones-csp-consulta.js";
 
 const notifications = createGridNotifications();
 
-export function renderizarConsultaExpediente(content, id, renderizarExpediente, estaCerrado) {
+export function renderizarConsultaExpediente(content, id, renderizarExpediente, estaCerrado, profesional = false) {
   const base = `/admin/expedientes/${id}`;
+  const baseCsp = profesional ? "/admin/profesional/sesiones-csp" : "/admin/sesiones-csp";
   const grids = new Map();
   const tabs = [
     { title: "Expediente", icon: "detailslayout", tipo: "expediente" },
@@ -17,6 +19,7 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
     { title: "Citas", icon: "event", tipo: "citas" },
     { title: "Solicitudes", icon: "bulletlist", tipo: "solicitudes" },
     { title: "Remisiones", icon: "export", tipo: "remisiones" },
+    { title: "CSP", icon: "group", tipo: "csp" },
   ];
   const field = (dataField, text, colSpan = 1) => ({
     dataField, label: { text }, colSpan, editorOptions: { ...DEVEXTREME_CONFIG.textBox },
@@ -47,8 +50,8 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
       }
       const scroll = $("<div>").appendTo(element).dxScrollView({ height: "100%" }).dxScrollView("instance");
       const container = $("<div>", { class: "solicitudes-consulta-tab-content" }).appendTo(scroll.content());
-      const permiso = item.tipo === "solicitudes" ? "solicitudes" :
-        item.tipo === "remisiones" ? "remisiones-ext" : `expedientes-${item.tipo}`;
+      const permiso = item.tipo === "csp" ? "sesiones-csp" : item.tipo === "solicitudes" ? "solicitudes" :
+        item.tipo === "remisiones" ? "remisiones-externas" : `expedientes-${item.tipo}`;
       if (!tienePermiso(permiso, "ver")) {
         $("<div>").text("No tiene permiso para consultar esta información.").appendTo(container);
         return;
@@ -60,14 +63,20 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
       const esDocumento = item.tipo === "documentos";
       const esCita = item.tipo === "citas";
       const esSolicitud = item.tipo === "solicitudes";
+      const esCsp = item.tipo === "csp";
       const cargar = async () => {
-        const registros = await apiRequest(`${base}/${item.tipo}`);
+        const registros = await apiRequest(esCsp ? `${baseCsp}/expedientes/${id}` : `${base}/${item.tipo}`);
         if (!Array.isArray(registros)) throw new Error("La respuesta no es válida.");
         return esCita || esSolicitud ? registros : registros.filter(registro => registro.activo === true);
       };
       const columnas = esDocumento ? columnasDocumentos(documento =>
         visualizarDocumento(`${base}/documentos`, documento)
-      ) : esSolicitud ? [
+      ) : esCsp ? [
+        { dataField: "id", caption: "CSP" }, fecha("fecha", "Fecha"),
+        { dataField: "periodo", caption: "Período" }, { dataField: "estado", caption: "Estado" },
+        { dataField: "cantidad_sesiones", caption: "Sesiones", dataType: "number" },
+        { dataField: "profesional", caption: "Profesional" }, { dataField: "usuario", caption: "Usuario" },
+      ] : esSolicitud ? [
         { dataField: "id", caption: "Solicitud" }, fecha("fecha", "Fecha"),
         { dataField: "periodo", caption: "Período" }, { dataField: "estado", caption: "Estado" },
         { dataField: "prioridad", caption: "Prioridad" }, { dataField: "tipo_solicitud", caption: "Tipo" },
@@ -93,13 +102,18 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
       let mensaje;
       let historial;
       let historialElement;
+      let tituloHistorial;
+      let sesionesElement;
+      let sesionesEstado;
+      let sesionesPanel;
+      let sesionesGrid;
       let seleccionDetalle;
       let version = 0;
       if (!esDocumento) {
-        $("<h3>").text(esSolicitud ? "Datos de la solicitud" : esCita ? "Datos de la cita" : "Datos de la gestión")
+        $("<h3>").text(esCsp ? "Datos del CSP" : esSolicitud ? "Datos de la solicitud" : esCita ? "Datos de la cita" : "Datos de la gestión")
           .css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-        $("<hr>", { class: "inicio-divider" }).appendTo(container);
-        mensaje = $("<div>").text(esSolicitud ? "Seleccione una solicitud para ver sus datos." :
+        $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
+        mensaje = $("<div>").text(esCsp ? "Seleccione un CSP para ver sus datos." : esSolicitud ? "Seleccione una solicitud para ver sus datos." :
           esCita ? "Seleccione una cita para ver sus datos." : "Seleccione una gestión para ver sus datos.").appendTo(container);
         detalleElement = $("<div>").appendTo(container);
         const camposCita = [
@@ -122,7 +136,12 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
             if (campo.name === "programa") campo.visible = seleccionDetalle?.poblacion_categoria === "PROGRAMA";
             if (campo.name === "departamento") campo.visible = seleccionDetalle?.poblacion_categoria === "DEPARTAMENTO";
           },
-          items: esSolicitud ? [
+          items: esCsp ? [
+            campoFecha("fecha", "Fecha"), field("periodo", "Período"),
+            field("estado", "Estado"), field("cantidad_sesiones", "Sesiones"),
+            field("profesional_cargo", "Profesional", 2),
+            field("motivo", "Motivo", 2), texto("motivo_descripcion", "Descripción del motivo"),
+          ] : esSolicitud ? [
             { itemType: "group", colCount: 3, items: [
               field("periodo", "Período"), field("prioridad", "Prioridad"), field("estado", "Estado"),
               field("motivo", "Motivo"), field("motivo_descripcion", "Descripción del motivo", 2),
@@ -164,7 +183,15 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
           ],
         }).dxForm("instance");
         detalleElement.hide();
-        if (esCita || esSolicitud) {
+        if (esCsp) {
+          historialElement = $("<div>", { class: "solicitudes-consulta-historial" }).appendTo(container).hide();
+          tituloHistorial = $("<h3>").text("Estados").css({ marginBottom: "8px" }).appendTo(historialElement);
+          $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(historialElement);
+          historial = $("<div>", { "aria-live": "polite" }).appendTo(historialElement);
+          const seccionSesiones = crearSeccionSesionesCsp(container);
+          ({ elemento: sesionesElement, estado: sesionesEstado, panel: sesionesPanel, grid: sesionesGrid } = seccionSesiones);
+          sesionesElement.hide();
+        } else if (esCita || esSolicitud) {
           historialElement = $("<div>", { class: "solicitudes-consulta-historial" }).appendTo(container).dxForm({
             ...DEVEXTREME_CONFIG.modalForm,
             items: [{ itemType: "group", caption: "Estados", items: [{
@@ -178,7 +205,7 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
         ...DEVEXTREME_CONFIG.dataGrid, ...DEVEXTREME_CONFIG.dataGridList,
         dataSource: new DevExpress.data.CustomStore({ key: "id", loadMode: "raw", load: cargar }),
         columns: columnas, searchPanel: { visible: true, placeholder: "Buscar..." },
-        noDataText: esDocumento ? "No hay documentos activos." : esCita ? "No hay citas activas." :
+        noDataText: esDocumento ? "No hay documentos activos." : esCsp ? "No hay CSP activos." : esCita ? "No hay citas activas." :
           esSolicitud ? "No hay solicitudes relacionadas." : "No hay gestiones activas.",
         onDataErrorOccurred: event => {
           if (estaCerrado()) return;
@@ -194,24 +221,29 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
             mensaje.toggle(!seleccion);
             detalleElement.toggle(!!seleccion);
             if (seleccion) detalle.repaint();
-            if (esCita || esSolicitud) {
+            if (esCita || esSolicitud || esCsp) {
               const actual = ++version;
               historialElement.toggle(!!seleccion);
-              historial.closest(".dx-form-group").children(".dx-form-group-caption").text("Estados");
-              const puedeConsultar = esCita
+              const cambiarTitulo = titulo => {
+                if (esCsp) tituloHistorial.text(titulo);
+                else historial.closest(".dx-form-group").children(".dx-form-group-caption").text(titulo);
+              };
+              cambiarTitulo("Estados");
+              const puedeConsultar = esCsp ? tienePermiso("sesiones-csp", "consultar") : esCita
                 ? tienePermiso("expedientes-citas", "consultar")
                 : tienePermiso("solicitudes", "consultar") || tienePermiso("solicitudes", "modificar");
               if (seleccion && !puedeConsultar) {
                 renderizarHistorial(historial, [], "No tiene permiso para consultar el historial.");
               } else if (seleccion) {
                 renderizarHistorial(historial, [], "Cargando estados...");
-                const ruta = esCita
+                const ruta = esCsp ? `${baseCsp}/${seleccion.id}/estados` : esCita
                   ? `/admin/expedientes/citas/${seleccion.id}/estados`
                   : `/admin/solicitudes-asesoria/${seleccion.id}/estados`;
                 apiRequest(ruta).then(esCita ? validarHistorialCita : validarHistorial).then(registros => {
                   if (estaCerrado() || actual !== version) return;
-                  historial.closest(".dx-form-group").children(".dx-form-group-caption").text(`Estados - ${registros.length} actualizaciones`);
-                  renderizarHistorial(historial, registros, registros.length ? "" : "No hay cambios de estado registrados.", esCita);
+                  cambiarTitulo(`Estados - ${registros.length} actualizaciones`);
+                  const visibles = esCsp ? registros.map(registro => ({ ...registro, fecha: registro.fecha.replace("T", " ").slice(0, 16) })) : registros;
+                  renderizarHistorial(historial, visibles, registros.length ? "" : "No hay cambios de estado registrados.", esCita);
                   scroll.update().catch(error => notifications.report(error));
                 }).catch(error => {
                   if (estaCerrado() || actual !== version) return;
@@ -219,15 +251,50 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
                   notifications.report(error);
                 });
               }
+              if (esCsp) {
+                sesionesElement.toggle(!!seleccion);
+                sesionesPanel.hide();
+                sesionesGrid.option("dataSource", []);
+                if (seleccion && !tienePermiso("sesiones-csp-sesiones", "ver")) {
+                  sesionesEstado.text("No tiene permiso para consultar las sesiones.");
+                } else if (seleccion) {
+                  sesionesEstado.text("Cargando sesiones...");
+                  apiRequest(`${baseCsp}/${seleccion.id}/sesiones`).then(registros => {
+                    if (estaCerrado() || actual !== version) return;
+                    const activas = filtrarSesionesActivas(registros);
+                    sesionesEstado.text("");
+                    sesionesGrid.option("dataSource", activas);
+                    sesionesPanel.show();
+                    return sesionesGrid.updateDimensions();
+                  }).then(() => {
+                    if (!estaCerrado() && actual === version) return scroll.update();
+                  }).catch(error => {
+                    if (estaCerrado() || actual !== version) return;
+                    sesionesPanel.hide();
+                    sesionesEstado.text("No fue posible cargar las sesiones.");
+                    notifications.report(error);
+                    scroll.update().catch(updateError => notifications.report(updateError));
+                  });
+                } else {
+                  sesionesEstado.text("");
+                }
+              }
             }
             scroll.update().catch(error => notifications.report(error));
           },
           ...(!esSolicitud ? { masterDetail: {
             enabled: true,
             template: function (elemento, options) {
-              $("<strong>").text(esCita ? "Observaciones" : "Gestión").appendTo(elemento);
-              $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
-                .text(esCita ? options.data.observaciones : options.data.gestion).appendTo(elemento);
+              if (esCsp) {
+                for (const [titulo, valor] of [["Motivo", options.data.motivo], ["Descripción del motivo", options.data.motivo_descripcion]]) {
+                  $("<strong>").text(titulo).appendTo(elemento);
+                  $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }).text(valor).appendTo(elemento);
+                }
+              } else {
+                $("<strong>").text(esCita ? "Observaciones" : "Gestión").appendTo(elemento);
+                $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
+                  .text(esCita ? options.data.observaciones : options.data.gestion).appendTo(elemento);
+              }
             } } } : {}),
         } : {}),
       }).dxDataGrid("instance");
@@ -247,7 +314,7 @@ function renderizarRemisiones(container, scroll, base, estaCerrado) {
   const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
   const gridElement = $("<div>").appendTo(panel);
   $("<h3>").text("Datos de la remisión").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-  $("<hr>", { class: "inicio-divider" }).appendTo(container);
+  $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
   const mensaje = $("<div>").text("Seleccione una remisión para ver sus datos.").appendTo(container);
   const detalleElement = $("<div>").appendTo(container).hide();
   const detalle = detalleElement.dxForm({
@@ -269,7 +336,7 @@ function renderizarRemisiones(container, scroll, base, estaCerrado) {
   }).dxForm("instance");
   const notificaciones = $("<div>").appendTo(container).hide();
   $("<h3>").text("Notificaciones enviadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(notificaciones);
-  $("<hr>", { class: "inicio-divider" }).appendTo(notificaciones);
+  $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(notificaciones);
   const estado = $("<div>", { "aria-live": "polite" }).appendTo(notificaciones);
   const { panel: notificacionesPanel, grid: listaNotificaciones } = crearGridNotificacionesRemision(notificaciones);
   let version = 0;
@@ -306,7 +373,7 @@ function renderizarRemisiones(container, scroll, base, estaCerrado) {
       if (!seleccion) return;
       detalle.repaint();
       estado.text("Cargando notificaciones...");
-      apiRequest(`/admin/remisiones-ext/${seleccion.id}/notificaciones`)
+      apiRequest(`/admin/remisiones-externas/${seleccion.id}/notificaciones`)
         .then(validarNotificacionesRemision)
         .then(registros => {
           if (estaCerrado() || actual !== version) return;

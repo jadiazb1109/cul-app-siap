@@ -173,7 +173,11 @@ async function abrirNotificacion(editable) {
 
     function agregarCorreo() {
       editor.option("value", String(editor.option("value") || "").trim());
-      if (!validator.validate().isValid) return false;
+      const validacion = validator.validate();
+      if (!validacion.isValid) {
+        notifications.error(validacion.brokenRules?.[0]?.message || "Revise el correo.");
+        return false;
+      }
       const correo = editor.option("value").trim().toUpperCase();
       if (correos.some(item => item.toUpperCase() === correo)) {
         notifications.error("El correo ya está en la lista.");
@@ -246,7 +250,7 @@ async function abrirNotificacion(editable) {
           );
         }
         $("<h3>").text("Correos asignados").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-        $("<hr>", { class: "inicio-divider" }).appendTo(container);
+        $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
         const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
         lista = $("<div>").appendTo(panel).dxDataGrid({
           ...DEVEXTREME_CONFIG.dataGrid,

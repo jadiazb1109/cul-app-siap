@@ -327,7 +327,7 @@ export async function abrirResultadosSolicitud(solicitudId, profesional = false,
       }).dxButton("instance");
       if (puedeResultados) {
         seccionResultado = $("<div>").appendTo(container).hide();
-        $("<h2>", { class: "solicitud-resultados-separador" }).text("Resultado test").appendTo(seccionResultado);
+        $("<h2>", { class: "solicitud-resultados-separador dx-theme-accent-as-border-color" }).text("Resultado test").appendTo(seccionResultado);
         resultados = $("<div>", { class: "solicitud-resultados-lista", "aria-live": "polite" }).appendTo(seccionResultado);
       }
     },

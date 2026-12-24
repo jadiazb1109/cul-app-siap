@@ -59,8 +59,6 @@
 #agenda-calendario .cita-seleccionada { outline: 3px solid #222; outline-offset: 2px; }
 .agenda-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
 .agenda-filtros > div:not(:last-child) { flex: 1 1 220px; min-width: 0; }
-.agenda-filtros-aplicados { margin-top: 12px; }
-.agenda-filtros-aplicados:empty { display: none; }
 .siap-modal-surface { isolation: isolate; }
 .siap-modal-tint {
   position: absolute;
@@ -78,10 +76,8 @@
 .estilos-popup .dx-popup-bottom { border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
 .periodos-edit-popup .dx-form .dx-field-item-label-content { width: 85px !important; }
 .solicitudes-edit-popup .solicitudes-campo-obligatorio .dx-label span::after { content: "\00a0*"; color: #f51c36; }
-.grid-edit-popup .dx-invalid-message,
-.gestiones-popup .dx-invalid-message { display: none; }
-.grid-edit-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after,
-.gestiones-popup .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
+.dx-invalid-message { display: none !important; }
+.dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none !important; }
 .solicitudes-edit-popup .dx-popup-content { overflow-y: auto; overscroll-behavior: contain; }
 .solicitudes-estados-timeline {
   display: flex;
@@ -145,8 +141,6 @@
 .solicitud-resultado-aviso { font-size: .85rem; }
 .solicitud-resultado-interpretacion p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .documentos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
-.documentos-campos .dx-invalid-message { display: none; }
-.documentos-campos .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 .documentos-fila-carga { display: flex; align-items: flex-end; gap: 16px; margin-top: 14px; }
 .documentos-archivo { flex: 1; min-width: 0; }
 .documentos-archivo .dx-fileuploader { border: 1px solid transparent; border-radius: 4px; }

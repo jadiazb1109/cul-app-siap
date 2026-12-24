@@ -238,7 +238,7 @@ body {
 .login-footer-divider {
   height: 1px;
   border: 0;
-  background: #dfe5ef;
+  background: currentColor;
   margin: 0 0 18px;
 }
 
@@ -265,8 +265,6 @@ body {
 
 .login-card .dx-texteditor-input { height: 42px; }
 
-#login-form .dx-invalid-message { display: none; }
-#login-form .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 
 .password-toggle-button {
   height: 42px;

@@ -2,6 +2,7 @@ import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, columnaEstadoActivo, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 import { esSolicitudRemision } from "./solicitud-tipo.js";
+import { fechaLocal, finDeCita } from "./citas-fechas.js";
 
 const notifications = createGridNotifications();
 const mensajesValidacion = {
@@ -23,19 +24,9 @@ function nuevaGestion(periodo) {
   return { fecha: new Date(), periodo: periodo?.descripcion ?? "Sin período actual activo", agendo_cita: false, activo: true };
 }
 
-function finDeCita(inicio) {
-  return new Date(inicio.getTime() + 30 * 60 * 1000);
-}
-
 function nuevaCita() {
   const inicio = new Date();
   return { fecha_inicio: inicio, fecha_fin: finDeCita(inicio) };
-}
-
-function fechaLocal(valor) {
-  if (!(valor instanceof Date) || Number.isNaN(valor.getTime())) return null;
-  const dos = numero => String(numero).padStart(2, "0");
-  return `${valor.getFullYear()}-${dos(valor.getMonth() + 1)}-${dos(valor.getDate())}T${dos(valor.getHours())}:${dos(valor.getMinutes())}:${dos(valor.getSeconds())}`;
 }
 
 export async function abrirGestionesSolicitud(solicitud, expediente = false) {
@@ -421,9 +412,11 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
               mostrarCita(false);
               try {
                 await actualizarLista();
-                notifications.success("Gestión adicionada correctamente.");
+                if (creada.correo_cita === "error") notifications.warning("La gestión y la cita se guardaron, pero no se pudo enviar el correo a todos los destinatarios.");
+                else notifications.success("Gestión adicionada correctamente.");
               } catch (error) {
                 notifications.error("La gestión se guardó, pero no se pudo actualizar la lista: " + error.message);
+                if (creada.correo_cita === "error") notifications.warning("No se pudo enviar el correo de la cita a todos los destinatarios.");
               }
             });
           } catch (error) {
@@ -525,7 +518,7 @@ export async function abrirGestionesSolicitud(solicitud, expediente = false) {
       });
 
       $("<h3>").text("Gestiones realizadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-      $("<hr>", { class: "inicio-divider" }).appendTo(container);
+      $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
       const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
       lista = $("<div>").appendTo(panel).dxDataGrid({
         ...DEVEXTREME_CONFIG.dataGrid,

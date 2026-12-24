@@ -291,7 +291,7 @@ async function showDetail() {
               const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
               const gridElement = $("<div>").appendTo(panel);
               const seccionResultado = $("<div>").appendTo(container).hide();
-              $("<h2>", { class: "solicitud-resultados-separador" }).text("Resultado test").appendTo(seccionResultado);
+              $("<h2>", { class: "solicitud-resultados-separador dx-theme-accent-as-border-color" }).text("Resultado test").appendTo(seccionResultado);
               const resultados = $("<div>", { class: "solicitud-resultados-lista", "aria-live": "polite" }).appendTo(seccionResultado);
               let versionResultado = 0;
               const lista = gridElement.dxDataGrid({
@@ -385,7 +385,7 @@ async function showDetail() {
             if (item.tipo !== "documentos") {
               $("<h3>").text(esCita ? "Datos de la cita" : "Datos de la gestión")
                 .css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-              $("<hr>", { class: "inicio-divider" }).appendTo(container);
+              $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
               mensajeDetalle = $("<div>").text(esCita ? "Seleccione una cita para ver sus datos." : "Seleccione una gestión para ver sus datos.").appendTo(container);
               detalleElement = $("<div>").appendTo(container);
               const campoFecha = (dataField, text) => ({

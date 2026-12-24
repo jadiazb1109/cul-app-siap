@@ -39,6 +39,11 @@ disponibles, conservando los filtros actuales.
 En Expedientes, tanto en Asesoría como en Profesional, el botón Test permite
 administrar aplicaciones independientes de las solicitudes según los permisos
 del usuario. La vista Profesional solo accede a expedientes asignados.
+Las páginas del submenú Profesional se muestran sin permiso de vista; sus
+listados corresponden al profesional activo y las acciones conservan sus
+permisos. Sesiones CSP vincula cada registro a un expediente, mantiene el
+historial de estados y permite administrar sus sesiones según los permisos.
+Los estados CSP se configuran en Administración.
 El menú Dashboard requiere `dashboard:ver` y presenta indicadores, períodos y
 profesionales ficticios para demostración; no consulta ni representa datos reales.
 Los filtros actualizan el consolidado y el análisis de motivos.
@@ -205,8 +210,8 @@ acción de Actualizar de la grid principal.
 
 ## Solicitudes de asesoría
 
-En Asesoría, después de Expedientes, se encuentran Sesiones CSP y Remisiones Ext.
-Sesiones CSP está pendiente de integración. Remisiones Ext permite consultar,
+En Asesoría, después de Expedientes, se encuentran Sesiones CSP y Remisiones Externas.
+Sesiones CSP está pendiente de integración. Remisiones Externas permite consultar,
 adicionar, modificar y exportar remisiones; al adicionar se busca un expediente
 por identificación o nombre y se copian sus datos al formulario. La notificación
 a la EPS utiliza la plantilla configurada y conserva un historial.
@@ -227,7 +232,7 @@ eliminados se conservan en el historial.
 El catálogo de Motivos se comparte entre solicitudes y remisiones externas.
 En Consultar expediente, la pestaña Remisiones muestra las remisiones activas
 relacionadas y, al seleccionar una, sus datos y notificaciones enviadas.
-Esta pestaña requiere el permiso `remisiones_ext:ver`.
+Esta pestaña requiere el permiso `remisiones_externas:ver`.
 La tabla de Expedientes muestra el usuario que creó cada expediente.
 En Administración > Parentescos se administra el catálogo de relaciones del
 acudiente. En el expediente se pueden registrar su nombre, teléfono y
@@ -256,7 +261,7 @@ permisos adicionales; Expedientes requiere `expedientes:ver` y sus acciones
 conservan los permisos habituales.
 Si el usuario no tiene un profesional activo asociado, se informa el motivo.
 Sesiones CSP está pendiente de integración.
-Profesional > Remisiones Ext muestra las remisiones creadas por el usuario
+Profesional > Remisiones Externas muestra las remisiones creadas por el usuario
 autenticado, incluidas las inactivas; las históricas sin usuario no aparecen.
 Requiere un profesional activo y los mismos permisos de remisiones y documentos
 que la página general. Al adicionar se puede buscar cualquier expediente.
@@ -280,7 +285,8 @@ la cita seleccionada en la grid o el calendario. Con `solicitudes_citas:exportar
 el botón Exportar descarga en Excel los datos de la grid de la agenda.
 Con `solicitudes_citas:gestion`, al seleccionar una cita en la grid o el
 calendario se pueden modificar sus datos y adicionar una gestión en una sola
-operación. Las fechas solo se editan al marcar «Reprogramar» y las observaciones
+operación. Las fechas solo se editan al marcar «Reprogramar»; al cambiar el inicio,
+el fin se propone 30 minutos después y puede modificarse. Las observaciones
 son de solo lectura. La gestión registra el período actual, tipo, contacto,
 resultado, medio y detalle; queda vinculada a la cita y visible en la solicitud.
 El historial conserva los seguimientos anteriores. Este permiso es independiente

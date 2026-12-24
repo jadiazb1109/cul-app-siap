@@ -2,15 +2,20 @@ import { apiRequest } from "./api.js";
 import { getAuth } from "./session.js";
 
 const paginas = {
+  "estados-sesiones-csp": [31, "estados_sesiones_csp", true],
+  "sesiones-csp": [32, "sesiones_csp", true],
+  "profesional-sesiones-csp": [32, "sesiones_csp", true],
+  "sesiones-csp-sesiones": [32, "sesiones_csp_sesiones", true],
+  "sesiones-csp-documentos": [32, "sesiones_csp_documentos", true],
   "dashboard-indicadores": [23, "dashboard", true],
   "estados-civil": [24, "estados_civil", true],
   generos: [25, "generos", true],
   "estados-expediente": [26, "estados_expediente", true],
   notificaciones: [27, "notificaciones", true],
   eps: [30, "eps", true],
-  "remisiones-ext": [28, "remisiones_ext", true],
-  "profesional-remisiones-ext": [28, "remisiones_ext", true],
-  "remisiones-ext-documentos": [28, "remisiones_ext_documentos", true],
+  "remisiones-externas": [28, "remisiones_externas", true],
+  "profesional-remisiones-externas": [28, "remisiones_externas", true],
+  "remisiones-externas-documentos": [28, "remisiones_externas_documentos", true],
   parentescos: [29, "parentescos", true],
   usuarios: [1, "usuarios"],
   roles: [2, "roles"],

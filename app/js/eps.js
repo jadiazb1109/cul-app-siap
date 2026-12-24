@@ -2,7 +2,7 @@ import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, addGridAction, conCargaNormal, createGridNotifications, exportDataGridToExcel } from "./devextreme-config.js";
 import { tienePermiso } from "./permisos.js";
 
-const resource = "/admin/remisiones-ext-eps";
+const resource = "/admin/remisiones-externas-eps";
 const notifications = createGridNotifications();
 let grid;
 let editButton;
