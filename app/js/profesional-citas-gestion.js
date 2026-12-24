@@ -1,5 +1,6 @@
 import { apiRequest } from "./api.js";
 import { DEVEXTREME_CONFIG, conCargaNormal, createGridNotifications, withButtonLoading } from "./devextreme-config.js";
+import { fechaLocal, finDeCita } from "./citas-fechas.js";
 
 const notifications = createGridNotifications();
 const mensajesGestion = [
@@ -8,12 +9,6 @@ const mensajesGestion = [
   "Resultado es obligatorio.",
   "La gestión es obligatoria.",
 ];
-
-function fechaLocal(valor) {
-  if (!(valor instanceof Date) || Number.isNaN(valor.getTime())) return null;
-  const dos = numero => String(numero).padStart(2, "0");
-  return `${valor.getFullYear()}-${dos(valor.getMonth() + 1)}-${dos(valor.getDate())}T${dos(valor.getHours())}:${dos(valor.getMinutes())}:${dos(valor.getSeconds())}`;
-}
 
 function opcionesConActual(opciones, id, descripcion) {
   return opciones.some(item => item.id === id) ? opciones : [...opciones, { id, descripcion }];
@@ -110,6 +105,10 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
         ...DEVEXTREME_CONFIG.modalForm,
         formData: { ...cita, reprogramar: false, fecha_inicio: new Date(cita.fecha_inicio), fecha_fin: new Date(cita.fecha_fin) },
         onFieldDataChanged: event => {
+          if (event.dataField === "fecha_inicio" && event.component.option("formData").reprogramar &&
+              event.value instanceof Date && !Number.isNaN(event.value.getTime())) {
+            event.component.updateData("fecha_fin", finDeCita(event.value));
+          }
           if (event.dataField !== "reprogramar") return;
           event.component.getEditor("fecha_inicio").option("readOnly", !event.value);
           event.component.getEditor("fecha_fin").option("readOnly", !event.value);
@@ -119,15 +118,15 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
           }
         },
         items: [{
-          itemType: "group", caption: "Datos de la cita", colCount: 2,
+          itemType: "group", caption: "Datos de la cita", colCount: 10,
           items: [
-            selector("prioridad_id", "Prioridad", catalogos.prioridades),
-            selector("id_estado", "Estado", catalogos.estados),
-            fecha("fecha_inicio", "Inicio"),
-            fecha("fecha_fin", "Fin"),
-            selector("profesional_id", "Profesional", catalogos.profesionales),
-            { dataField: "reprogramar", label: { text: "Reprogramar" }, editorType: "dxCheckBox" },
-            { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", colSpan: 2,
+            { ...selector("prioridad_id", "Prioridad", catalogos.prioridades), colSpan: 5 },
+            { ...selector("id_estado", "Estado", catalogos.estados), colSpan: 5 },
+            { ...selector("profesional_id", "Profesional", catalogos.profesionales), colSpan: 7 },
+            { dataField: "reprogramar", label: { text: "Reprogramar" }, editorType: "dxCheckBox", colSpan: 3 },
+            { ...fecha("fecha_inicio", "Inicio"), colSpan: 5 },
+            { ...fecha("fecha_fin", "Fin"), colSpan: 5 },
+            { dataField: "observaciones", label: { text: "Observaciones" }, editorType: "dxTextArea", colSpan: 10,
               editorOptions: { height: 100, maxLength: 500, readOnly: true }, validationRules: [
                 { type: "required", message: "Las observaciones son obligatorias." },
                 { type: "custom", message: "Las observaciones son obligatorias.", validationCallback: e => typeof e.value === "string" && !!e.value.trim() },
@@ -187,9 +186,10 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
           lista.option("disabled", true);
           let guardado = false;
           let listaActualizada = true;
+          let correoCita = null;
           try {
             await withButtonLoading(guardar, async () => {
-              await apiRequest(ruta, {
+              const resultado = await apiRequest(ruta, {
                 method: "POST",
                 body: JSON.stringify({
                   prioridad_id: datos.prioridad_id, id_estado: datos.id_estado,
@@ -201,6 +201,7 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
                 }),
               });
               guardado = true;
+              correoCita = resultado.correo_cita;
               cita.fecha_inicio = inicio;
               cita.fecha_fin = fin;
               formCita.updateData("reprogramar", false);
@@ -219,11 +220,13 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
               formSeguimiento.option("formData", nuevaGestion());
               await alGuardar();
             });
-            if (listaActualizada) notifications.success("Gestión adicionada correctamente.");
+            if (correoCita === "error") notifications.warning("La gestión se guardó, pero no se pudo enviar el correo de la cita a todos los destinatarios.");
+            else if (listaActualizada) notifications.success("Gestión adicionada correctamente.");
           } catch (error) {
             notifications.error(guardado
               ? "La gestión se guardó, pero no se pudo actualizar la agenda: " + error.message
               : "No fue posible confirmar el guardado. " + error.message);
+            if (correoCita === "error") notifications.warning("No se pudo enviar el correo de la cita a todos los destinatarios.");
           } finally {
             ocupada = false;
             guardar.option("disabled", false);
@@ -240,7 +243,7 @@ export async function abrirGestionCita(id, alGuardar, rutaCitas = "/admin/profes
         onClick: () => lista.clearSelection(),
       }).dxButton("instance");
       $("<h3>").css({ marginTop: "24px", marginBottom: "8px" }).text("Gestiones").appendTo(container);
-      $("<hr>", { class: "inicio-divider" }).appendTo(container);
+      $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
       const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
       lista = $("<div>").appendTo(panel).dxDataGrid({
         ...DEVEXTREME_CONFIG.dataGrid,

@@ -20,6 +20,7 @@ const campos = [
   "info_cuantos_hijos", "info_familia_cambios_factor", "info_familia_dinamica", "info_seguridad_medica",
   "info_sisben", "info_eps", "info_diagnostico", "info_tratamiento",
   "acudiente_nombre_completo", "acudiente_telefono", "acudiente_parentesco_id",
+  "acudiente_tipo_identificacion_id", "acudiente_numero_identificacion", "acudiente_correo", "acudiente_direccion",
 ];
 
 function fechaLocal(valor) {
@@ -70,7 +71,7 @@ export async function abrirExpedienteDesdeSolicitud(solicitud, guardar, alGuarda
   await abrirFormulario("adicionar", solicitud, { guardar, alGuardar });
 }
 
-async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen = gridGeneral) {
+async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen = gridGeneral, profesional = false) {
   if (popupAbierto) return;
   popupAbierto = true;
   let datos;
@@ -136,6 +137,13 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen
             method: modo === "adicionar" ? "POST" : "PUT", body: JSON.stringify(body),
           });
           guardado = true;
+          if (modo === "modificar") {
+            for (const [campo, valor] of Object.entries(body)) {
+              if (campo !== "fecha_nacimiento" && typeof valor === "string" && valores[campo] === valor) {
+                form.updateData(campo, valor.trim().toUpperCase() || null);
+              }
+            }
+          }
           if (modo === "adicionar") {
             guardando = false;
             popup.hide();
@@ -188,8 +196,12 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen
           texto("direccion", "Dirección", 250),
         ] },
         { itemType: "group", caption: "Datos del acudiente y familiar", colCount: 2, items: [
+          selector("acudiente_tipo_identificacion_id", "Tipo de identificación del acudiente", opciones.tiposIdentificacion, datos),
+          texto("acudiente_numero_identificacion", "Número de identificación del acudiente", 40),
           { ...texto("acudiente_nombre_completo", "Nombre completo del acudiente", 500), colSpan: 2 },
           texto("acudiente_telefono", "Teléfono del acudiente", 500),
+          { ...texto("acudiente_correo", "Correo del acudiente", 500), validationRules: [{ type: "email", message: "Ingrese un correo válido." }] },
+          { ...texto("acudiente_direccion", "Dirección del acudiente", 500), colSpan: 2 },
           selector("acudiente_parentesco_id", "Parentesco del acudiente", opciones.parentescos, datos),
           texto("info_conquien_vive", "Con quién vive", 255),
           texto("info_cuantos_hijos", "Cuántos hijos", 10),
@@ -222,6 +234,7 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen
         for (const [campo, lista] of Object.entries({
           periodo_id: opciones.periodos, estado_id: opciones.estados, profesional_id: opciones.profesionales,
           tipo_identificacion_id: opciones.tiposIdentificacion, estado_civil_id: opciones.estadosCivil,
+          acudiente_tipo_identificacion_id: opciones.tiposIdentificacion,
           genero_id: opciones.generos, programa_id: opciones.programas, acudiente_parentesco_id: opciones.parentescos,
           info_eps: opciones.eps,
         })) {
@@ -241,7 +254,7 @@ async function abrirFormulario(modo, registro, desdeSolicitud = null, gridOrigen
         ...DEVEXTREME_CONFIG.modalForm, formData: datosFormulario, readOnly: soloLectura, items: grupos,
       }).dxForm("instance");
       };
-      if (soloLectura) renderizarConsultaExpediente(content, registro.id, renderizarFormulario, () => cerrado);
+      if (soloLectura) renderizarConsultaExpediente(content, registro.id, renderizarFormulario, () => cerrado, profesional);
       else renderizarFormulario(content);
     },
   }).dxPopup("instance");
@@ -252,14 +265,15 @@ function crearInicializadorExpedientes(prefijo, profesional) {
   let grid;
   let iniciando;
   return function initGrid() {
+  const cargarOpciones = !profesional || tienePermiso("expedientes", "ver");
   if (grid) {
-    return Promise.all([cargarOpcionesExpedientes(), grid.refresh()]).then(([actualizadas]) => {
-      opciones = actualizadas;
+    return Promise.all([cargarOpciones ? cargarOpcionesExpedientes() : Promise.resolve(null), grid.refresh()]).then(([actualizadas]) => {
+      if (actualizadas) opciones = actualizadas;
     });
   }
   if (iniciando) return iniciando;
   iniciando = (async () => {
-    opciones = await cargarOpcionesExpedientes();
+    if (cargarOpciones) opciones = await cargarOpcionesExpedientes();
     let modificar;
     let consultar;
     let documentos;
@@ -292,12 +306,13 @@ function crearInicializadorExpedientes(prefijo, profesional) {
     addGridAction(acciones, "refresh", "Actualizar", async () => {
       try { await grid.refresh(); } catch (error) { notifications.report(error); }
     });
-    if (tienePermiso("expedientes", "adicionar")) addGridAction(acciones, "add", "Adicionar", () => void abrirFormulario("adicionar", undefined, null, grid));
-    if (tienePermiso("expedientes", "modificar")) modificar = addGridAction(acciones, "edit", "Modificar", () => {
+    const permisoExpediente = accion => tienePermiso("expedientes", "ver") && tienePermiso("expedientes", accion);
+    if (permisoExpediente("adicionar")) addGridAction(acciones, "add", "Adicionar", () => void abrirFormulario("adicionar", undefined, null, grid));
+    if (permisoExpediente("modificar")) modificar = addGridAction(acciones, "edit", "Modificar", () => {
       const item = seleccionado(); if (item) void abrirFormulario("modificar", item, null, grid);
     }, true);
-    if (tienePermiso("expedientes", "consultar")) consultar = addGridAction(acciones, "search", "Consultar", () => {
-      const item = seleccionado(); if (item) void abrirFormulario("consultar", item, null, grid);
+    if (permisoExpediente("consultar")) consultar = addGridAction(acciones, "search", "Consultar", () => {
+      const item = seleccionado(); if (item) void abrirFormulario("consultar", item, null, grid, profesional);
     }, true);
     if (tienePermiso("expedientes-documentos", "ver")) documentos = addGridAction(acciones, "attach", "Documentos", () => {
       const item = seleccionado(); if (item) void abrirDocumentosSolicitud(item.id, true);
@@ -313,7 +328,7 @@ function crearInicializadorExpedientes(prefijo, profesional) {
       catch (error) { notifications.report(error); }
       finally { test.option("disabled", grid.getSelectedRowKeys().length !== 1); }
     }, true);
-    if (tienePermiso("expedientes", "exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async () => {
+    if (permisoExpediente("exportar")) addGridAction(acciones, "exportxlsx", "Exportar a Excel", async () => {
       try { await exportDataGridToExcel(grid, "expedientes", "Expedientes"); } catch (error) { notifications.report(error); }
     });
   })().catch(error => notifications.report(error)).finally(() => { iniciando = null; });

@@ -14,7 +14,8 @@ import { tienePermiso } from "./permisos.js";
 import { iniciarCargaPagina, notify } from "./devextreme-config.js";
 import { initNotificacionesGrid } from "./notificaciones.js";
 import { initEpsGrid } from "./eps.js";
-import { initRemisionesExtGrid, initProfesionalRemisionesExtGrid } from "./remisiones-ext.js";
+import { initRemisionesExternasGrid, initProfesionalRemisionesExternasGrid } from "./remisiones-externas.js";
+import { initSesionesCspGrid, initProfesionalSesionesCspGrid } from "./sesiones-csp.js";
 
 const titles = {
   dashboard: ["Inicio", "Bienvenido al sistema"],
@@ -41,6 +42,7 @@ const titles = {
   "motivos-solicitud": ["Motivos", "Catálogo de motivos"],
   "estados-solicitud": ["Estados de solicitud", "Catálogo de estados de solicitud"],
   "estados-cita": ["Estados de cita", "Catálogo de estados de cita"],
+  "estados-sesiones-csp": ["Estados de sesiones CSP", "Catálogo de estados de sesiones CSP"],
   "estados-expediente": ["Estados de expediente", "Catálogo de estados de expediente"],
   "tipos-gestion": ["Tipos de gestión", "Catálogo de tipos de gestión"],
   "tipos-contacto": ["Tipos de contacto", "Catálogo de tipos de contacto"],
@@ -49,12 +51,12 @@ const titles = {
   agenda: ["Agenda", "Citas por período y profesional"],
   expedientes: ["Expedientes", "Historia clínica psicológica"],
   "sesiones-csp": ["Sesiones CSP", "Sesiones de asesoría"],
-  "remisiones-ext": ["Remisiones Externas", "Remisiones externas"],
+  "remisiones-externas": ["Remisiones Externas", "Remisiones externas"],
   "profesional-agenda": ["Agenda", "Citas asignadas"],
   "profesional-solicitudes": ["Solicitudes", "Solicitudes asignadas"],
   "profesional-expedientes": ["Expedientes", "Historia clínica psicológica"],
   "profesional-sesiones-csp": ["Sesiones CSP", "Sesiones del profesional"],
-  "profesional-remisiones-ext": ["Remisiones Ext", "Remisiones creadas por el profesional"],
+  "profesional-remisiones-externas": ["Remisiones Externas", "Remisiones creadas por el profesional"],
 };
 
 const pageGroups = {
@@ -76,13 +78,14 @@ const pageGroups = {
     "motivos-solicitud",
     "estados-solicitud",
     "estados-cita",
+    "estados-sesiones-csp",
     "estados-expediente",
     "tipos-gestion",
     "tipos-contacto",
     "resultados-gestion",
   ],
-  asesoria: ["agenda", "solicitudes", "expedientes", "sesiones-csp", "remisiones-ext", "profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-ext"],
-  "profesional-menu": ["profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-ext"],
+  asesoria: ["agenda", "solicitudes", "expedientes", "sesiones-csp", "remisiones-externas", "profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-externas"],
+  "profesional-menu": ["profesional-agenda", "profesional-solicitudes", "profesional-expedientes", "profesional-sesiones-csp", "profesional-remisiones-externas"],
 };
 
 let currentMenuPage = null;
@@ -132,7 +135,7 @@ function menuPermitido(items) {
       const children = menuPermitido(item.items);
       return children.length ? [{ ...item, items: children }] : [];
     }
-    return tienePermiso(item.id, "ver") ? [item] : [];
+    return pageGroups["profesional-menu"].includes(item.id) || tienePermiso(item.id, "ver") ? [item] : [];
   });
 }
 
@@ -254,6 +257,7 @@ export function initNavigation(initialPageId = "dashboard") {
           { id: "departamentos", text: "Departamentos", icon: "map" },
           { id: "estados-civil", text: "Estados civiles", icon: "map" },
           { id: "estados-cita", text: "Estados de cita", icon: "map" },
+          { id: "estados-sesiones-csp", text: "Estados de sesiones CSP", icon: "map" },
           { id: "estados-expediente", text: "Estados de expediente", icon: "map" },
           { id: "estados-solicitud", text: "Estados de solicitud", icon: "map" },
           { id: "generos", text: "Géneros", icon: "map" },
@@ -285,14 +289,14 @@ export function initNavigation(initialPageId = "dashboard") {
               { id: "profesional-solicitudes", text: "Solicitudes", icon: "bulletlist" },
               { id: "profesional-expedientes", text: "Expedientes", icon: "folder" },
               { id: "profesional-sesiones-csp", text: "Sesiones CSP", icon: "comment" },
-              { id: "profesional-remisiones-ext", text: "Remisiones Ext", icon: "export" },
+              { id: "profesional-remisiones-externas", text: "Remisiones Externas", icon: "export" },
             ],
           },
           { id: "agenda", text: "Agenda", icon: "event" },
           { id: "solicitudes", text: "Solicitudes", icon: "bulletlist" },
           { id: "expedientes", text: "Expedientes", icon: "folder" },
           { id: "sesiones-csp", text: "Sesiones CSP", icon: "comment" },
-          { id: "remisiones-ext", text: "Remisiones Ext", icon: "export" },
+          { id: "remisiones-externas", text: "Remisiones Externas", icon: "export" },
         ],
       },
     ]),
@@ -332,7 +336,7 @@ export function initNavigation(initialPageId = "dashboard") {
 
 export function getRoutePage() {
   const match = window.location.pathname.match(
-    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|notificaciones|eps|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|parentescos|motivos-solicitud|estados-solicitud|estados-cita|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|sesiones-csp|remisiones-ext|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp|profesional-remisiones-ext)\/?$/
+    /\/siap\/admin\/(inicio|dashboard|usuarios|roles|auditoria|profesionales|notificaciones|eps|periodos|tipos-identificacion|tipos-solicitud|tipos-remision|tipos-documento|poblaciones|programas|departamentos|prioridades|cargos|estados-civil|generos|parentescos|motivos-solicitud|estados-solicitud|estados-cita|estados-sesiones-csp|estados-expediente|tipos-gestion|tipos-contacto|resultados-gestion|agenda|solicitudes|expedientes|sesiones-csp|remisiones-externas|profesional-agenda|profesional-solicitudes|profesional-expedientes|profesional-sesiones-csp|profesional-remisiones-externas)\/?$/
   );
   if (!match) return "dashboard";
   if (match[1] === "inicio") return "dashboard";
@@ -342,7 +346,7 @@ export function getRoutePage() {
 export function navigate(pageId, updateUrl = true) {
   if (cancelarCargaPagina) cancelarCargaPagina();
   if (!titles[pageId]) pageId = "dashboard";
-  if (!tienePermiso(pageId, "ver")) {
+  if (!pageGroups["profesional-menu"].includes(pageId) && !tienePermiso(pageId, "ver")) {
     notify("No tiene permiso para ver esta página.", "warning");
     pageId = "dashboard";
     if (!updateUrl) window.history.replaceState({ page: pageId }, "", "/siap/admin/inicio");
@@ -385,8 +389,10 @@ export function navigate(pageId, updateUrl = true) {
     if (pageId === "profesionales") inicializacion = initProfesionalesGrid();
     if (pageId === "notificaciones") inicializacion = initNotificacionesGrid();
     if (pageId === "eps") inicializacion = initEpsGrid();
-    if (pageId === "remisiones-ext") inicializacion = initRemisionesExtGrid();
-    if (pageId === "profesional-remisiones-ext") inicializacion = initProfesionalRemisionesExtGrid();
+    if (pageId === "remisiones-externas") inicializacion = initRemisionesExternasGrid();
+    if (pageId === "profesional-remisiones-externas") inicializacion = initProfesionalRemisionesExternasGrid();
+    if (pageId === "sesiones-csp") inicializacion = initSesionesCspGrid();
+    if (pageId === "profesional-sesiones-csp") inicializacion = initProfesionalSesionesCspGrid();
     if (pageId === "solicitudes") inicializacion = initSolicitudesGrid();
     if (pageId === "agenda") inicializacion = initAgendaGrid();
     if (pageId === "expedientes") inicializacion = initExpedientesGrid();

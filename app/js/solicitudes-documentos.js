@@ -62,13 +62,17 @@ export async function abrirDocumentosSolicitud(idSolicitud, expediente = false) 
   return abrirDocumentos(idSolicitud, resource, permiso, expediente ? "del expediente" : "de la solicitud");
 }
 
-export async function abrirDocumentosRemision(idRemision, resource = "/admin/remisiones-ext") {
-  return abrirDocumentos(idRemision, resource, "remisiones-ext-documentos", "de la remisión");
+export async function abrirDocumentosRemision(idRemision, resource = "/admin/remisiones-externas") {
+  return abrirDocumentos(idRemision, resource, "remisiones-externas-documentos", "de la remisión");
 }
 
-async function abrirDocumentos(idSolicitud, resource, permiso, entidad) {
-  const puedeAgregar = tienePermiso(permiso, "adicionar");
-  const puedeEliminar = tienePermiso(permiso, "eliminar");
+export async function abrirDocumentosCsp(idCsp, resource, activo) {
+  return abrirDocumentos(idCsp, resource, "sesiones-csp-documentos", "del CSP", activo);
+}
+
+async function abrirDocumentos(idSolicitud, resource, permiso, entidad, editable = true) {
+  const puedeAgregar = editable && tienePermiso(permiso, "adicionar");
+  const puedeEliminar = editable && tienePermiso(permiso, "eliminar");
   const base = resource + "/" + idSolicitud + "/documentos";
   let documentos;
   let tipos;
@@ -214,7 +218,7 @@ async function abrirDocumentos(idSolicitud, resource, permiso, entidad) {
       }
 
       $("<h3>").text("Documentos").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(container);
-      $("<hr>", { class: "inicio-divider" }).appendTo(container);
+      $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(container);
       const panel = $("<div>", { class: "panel documentos-grid-panel dx-card dx-theme-background-color dx-theme-text-color" }).appendTo(container);
       lista = $("<div>").appendTo(panel).dxDataGrid({
         ...DEVEXTREME_CONFIG.dataGrid,

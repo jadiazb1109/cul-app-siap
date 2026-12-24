@@ -38,6 +38,7 @@ export function crearGridNotificacionesRemision(container) {
 }
 
 function crearModuloRemisiones(pageId, resource) {
+const permisoRemision = accion => tienePermiso("remisiones-externas", "ver") && tienePermiso("remisiones-externas", accion);
 let grid;
 let editButton;
 let detailButton;
@@ -60,7 +61,7 @@ async function abrir(mode) {
     return;
   }
   const readOnly = mode === "consultar";
-  const puedeNotificar = key === null && tienePermiso("remisiones-ext", "notificar");
+  const puedeNotificar = key === null && permisoRemision("notificar");
   let opciones;
   let data;
   try {
@@ -291,7 +292,7 @@ async function abrir(mode) {
       }).dxForm("instance");
       if (readOnly) {
         $("<h3>").text("Notificaciones enviadas").css({ marginTop: "24px", marginBottom: "8px" }).appendTo(body);
-        $("<hr>", { class: "inicio-divider" }).appendTo(body);
+        $("<hr>", { class: "inicio-divider dx-theme-accent-as-border-color" }).appendTo(body);
         const estado = $("<div>", { "aria-live": "polite" }).text("Cargando notificaciones...").appendTo(body);
         const { panel, grid: lista } = crearGridNotificacionesRemision(body);
         const actual = version;
@@ -453,8 +454,10 @@ function initGrid() {
         $("<strong>").text("Descripción del motivo").appendTo(container);
         $("<div>").css({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
           .text(options.data.motivo_descripcion || "Sin descripción.").appendTo(container);
-        const notificaciones = $("<div>").css("margin-top", "12px").appendTo(container);
-        detalle.options.masterDetail.template(notificaciones, options);
+        if (permisoRemision("ver")) {
+          const notificaciones = $("<div>").css("margin-top", "12px").appendTo(container);
+          detalle.options.masterDetail.template(notificaciones, options);
+        }
       },
     },
     dataSource: new DevExpress.data.CustomStore({ key: "id", load: () => apiRequest(resource) }),
@@ -475,21 +478,21 @@ function initGrid() {
   }).dxDataGrid("instance");
   const acciones = "#" + pageId + "-actions";
   addGridAction(acciones, "refresh", "Actualizar", actualizar);
-  if (tienePermiso("remisiones-ext", "adicionar")) addGridAction(acciones, "add", "Adicionar", () => void abrir("adicionar"));
-  if (tienePermiso("remisiones-ext", "modificar")) editButton = addGridAction(acciones, "edit", "Modificar", () => void abrir("modificar"), true);
-  if (tienePermiso("remisiones-ext", "consultar")) detailButton = addGridAction(acciones, "search", "Consultar", () => void abrir("consultar"), true);
-  if (tienePermiso("remisiones-ext", "eliminar")) deleteButton = addGridAction(acciones, "trash", "Eliminar", () => void eliminar(), true);
-  if (tienePermiso("remisiones-ext", "notificar")) notifyButton = addGridAction(acciones, "email", "Notificar", () => abrirNotificacion(grid.getSelectedRowsData()[0], detalle), true);
-  if (tienePermiso("remisiones-ext-documentos", "ver")) documentsButton = addGridAction(acciones, "attach", "Documentos", () => {
+  if (permisoRemision("adicionar")) addGridAction(acciones, "add", "Adicionar", () => void abrir("adicionar"));
+  if (permisoRemision("modificar")) editButton = addGridAction(acciones, "edit", "Modificar", () => void abrir("modificar"), true);
+  if (permisoRemision("consultar")) detailButton = addGridAction(acciones, "search", "Consultar", () => void abrir("consultar"), true);
+  if (permisoRemision("eliminar")) deleteButton = addGridAction(acciones, "trash", "Eliminar", () => void eliminar(), true);
+  if (permisoRemision("notificar")) notifyButton = addGridAction(acciones, "email", "Notificar", () => abrirNotificacion(grid.getSelectedRowsData()[0], detalle), true);
+  if (tienePermiso("remisiones-externas-documentos", "ver")) documentsButton = addGridAction(acciones, "attach", "Documentos", () => {
     const selected = grid.getSelectedRowsData()[0];
     if (selected?.activo) void abrirDocumentosRemision(selected.id, resource);
   }, true);
-  if (tienePermiso("remisiones-ext", "exportar")) addGridAction(acciones, "exportxlsx", "Exportar", async () => {
-    try { await exportDataGridToExcel(grid, "remisiones_ext", "Remisiones externas"); } catch (error) { notifications.report(error); }
+  if (permisoRemision("exportar")) addGridAction(acciones, "exportxlsx", "Exportar", async () => {
+    try { await exportDataGridToExcel(grid, "remisiones_externas", "Remisiones externas"); } catch (error) { notifications.report(error); }
   });
 }
 return initGrid;
 }
 
-export const initRemisionesExtGrid = crearModuloRemisiones("remisiones-ext", "/admin/remisiones-ext");
-export const initProfesionalRemisionesExtGrid = crearModuloRemisiones("profesional-remisiones-ext", "/admin/profesional/remisiones-ext");
+export const initRemisionesExternasGrid = crearModuloRemisiones("remisiones-externas", "/admin/remisiones-externas");
+export const initProfesionalRemisionesExternasGrid = crearModuloRemisiones("profesional-remisiones-externas", "/admin/profesional/remisiones-externas");

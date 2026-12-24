@@ -102,8 +102,6 @@
 .solicitud-asesoria .dx-widget,
 .solicitud-asesoria .dx-texteditor-input { font-family: "Montserrat", "Segoe UI", Arial, sans-serif; }
 
-.solicitud-asesoria .dx-invalid-message { display: none; }
-.solicitud-asesoria .dx-invalid.dx-texteditor.dx-show-invalid-badge .dx-texteditor-input-container::after { content: none; }
 
 .solicitud-prueba-contenido { padding: 8px 12px 20px; }
 .solicitud-prueba-introduccion {

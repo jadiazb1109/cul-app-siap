@@ -79,6 +79,7 @@ async function loadApplicationHtml() {
     "motivos-solicitud",
     "estados-solicitud",
     "estados-cita",
+    "estados-sesiones-csp",
     "estados-expediente",
     "tipos-gestion",
     "tipos-contacto",
@@ -87,12 +88,12 @@ async function loadApplicationHtml() {
     "solicitudes",
     "expedientes",
     "sesiones-csp",
-    "remisiones-ext",
+    "remisiones-externas",
     "profesional-agenda",
     "profesional-solicitudes",
     "profesional-expedientes",
     "profesional-sesiones-csp",
-    "profesional-remisiones-ext",
+    "profesional-remisiones-externas",
   ];
   await Promise.all(pages.map(async function (page) {
     const response = await fetch("/siap/pages/" + page + ".html");

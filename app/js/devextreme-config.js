@@ -171,6 +171,7 @@ export function columnaEstadoActivo() {
 export function tintModalBackground(event) {
   const surface = event.component.content().parent();
   surface.addClass("siap-modal-surface");
+  surface.children(".dx-popup-bottom").addClass("dx-theme-accent-as-border-color");
   if (!surface.children(".siap-modal-tint").length) {
     $("<div>", { class: "siap-modal-tint dx-theme-accent-as-text-color", "aria-hidden": "true" }).prependTo(surface);
   }

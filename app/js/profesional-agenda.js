@@ -149,9 +149,6 @@ function init() {
           return;
         }
         filtrosAplicados = { periodo_id: periodoId, profesional_id: profesionalId };
-        $(elemento("filtros-aplicados")).text(
-          `Filtros aplicados: ${mostrarOpcion(filtroPeriodo.option("selectedItem"))} · ${mostrarOpcion(filtroProfesional.option("selectedItem"))}`
-        );
         await actualizar();
         posicionarHora = true;
         if (calendario) {

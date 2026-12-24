@@ -90,6 +90,12 @@ const configs = {
     sheet: "Estados de cita",
     fileName: "estados_cita",
   },
+  "estados-sesiones-csp": {
+    singular: "estado de sesiones CSP",
+    plural: "estados de sesiones CSP",
+    sheet: "Estados sesiones CSP",
+    fileName: "estados_sesiones_csp",
+  },
   "estados-expediente": {
     singular: "estado de expediente",
     plural: "estados de expediente",

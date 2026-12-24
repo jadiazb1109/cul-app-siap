@@ -5,7 +5,8 @@ export function renderizarHistorial(container, registros, mensaje, mostrarHorari
     return;
   }
   const lista = $("<ol>", { class: "solicitudes-estados-timeline", tabindex: 0, "aria-label": "Historial de estados" }).appendTo(container);
-  registros.forEach(registro => {
+  // Las API entregan el historial en orden cronológico, incluso cuando la fecha se muestra sin segundos.
+  registros.slice().reverse().forEach(registro => {
     const item = $("<li>").appendTo(lista);
     $("<strong>").text(registro.estado ?? "Sin estado").appendTo(item);
     $("<span>").text(registro.fecha).appendTo(item);
