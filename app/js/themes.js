@@ -67,6 +67,8 @@ export function initThemes({ publico = false, onCambiarFamilia } = {}) {
           items: themes,
           valueExpr: "id",
           displayExpr: "name",
+          searchEnabled: false,
+          inputAttr: { readonly: true },
           width: "100%",
         }).dxSelectBox("instance");
       },
