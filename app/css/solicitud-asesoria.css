@@ -28,11 +28,8 @@
   justify-content: space-between;
   gap: 20px;
   padding: 10px 24px;
-  background-color: #fff !important;
-  border-bottom: 1px solid rgba(224, 227, 232, .9);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
-
-.solicitud-asesoria-bar > .theme-tint { display: none; }
 
 .solicitud-asesoria-bar img {
   flex-shrink: 0;
@@ -49,7 +46,7 @@
   padding: 0;
   border: 0;
   background-color: transparent !important;
-  color: #222 !important;
+  color: inherit !important;
 }
 .solicitud-asesoria-bar .environment-banner h2 {
   position: relative;

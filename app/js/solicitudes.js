@@ -202,7 +202,7 @@ async function showDetail() {
     }
     const tabs = [
       { title: "Solicitud", icon: "detailslayout", tipo: "solicitud" },
-      { title: "Documentos", icon: "attach", tipo: "documentos" },
+      { title: "Documentos", icon: "file", tipo: "documentos" },
       { title: "Gestiones", icon: "comment", tipo: "seguimiento" },
       { title: "Citas", icon: "event", tipo: "citas" },
       { title: "Test", icon: "bulletlist", tipo: "test" },
@@ -776,7 +776,7 @@ function initSolicitudesGrid() {
     else notify("Seleccione una solicitud visible para modificarla.", "warning");
   }, true);
   if (permisoSolicitud("consultar")) detailButton = addGridAction(acciones, "search", "Consultar", showDetail, true);
-  if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction(acciones, "attach", "Documentos", function () {
+  if (tienePermiso("solicitudes-documentos", "ver")) documentosButton = addGridAction(acciones, "file", "Documentos", function () {
     const id = grid.getSelectedRowKeys()[0];
     if (id !== undefined) void abrirDocumentosSolicitud(id);
   }, true);

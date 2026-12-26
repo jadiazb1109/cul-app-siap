@@ -520,7 +520,7 @@ function crearModulo(pageId, resource) {
     if (permiso("eliminar")) botones.push({ boton: addGridAction(barra, "trash", "Eliminar", () => void eliminar(), true), requiereActivo: true });
     if (permisoSesion("ver")) botones.push({ boton: addGridAction(barra, "comment", "Sesiones", () => void sesiones(), true), requiereActivo: false });
     if (tienePermiso("sesiones-csp-documentos", "ver")) botones.push({
-      boton: addGridAction(barra, "attach", "Documentos", () => {
+      boton: addGridAction(barra, "file", "Documentos", () => {
         const fila = seleccion();
         if (fila) void abrirDocumentosCsp(fila.id, resource, fila.activo);
       }, true), requiereActivo: false,

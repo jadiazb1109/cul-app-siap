@@ -14,7 +14,7 @@ export function renderizarConsultaExpediente(content, id, renderizarExpediente, 
   const grids = new Map();
   const tabs = [
     { title: "Expediente", icon: "detailslayout", tipo: "expediente" },
-    { title: "Documentos", icon: "attach", tipo: "documentos" },
+    { title: "Documentos", icon: "file", tipo: "documentos" },
     { title: "Gestiones", icon: "comment", tipo: "gestiones" },
     { title: "Citas", icon: "event", tipo: "citas" },
     { title: "Solicitudes", icon: "bulletlist", tipo: "solicitudes" },

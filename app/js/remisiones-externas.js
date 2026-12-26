@@ -483,7 +483,7 @@ function initGrid() {
   if (permisoRemision("consultar")) detailButton = addGridAction(acciones, "search", "Consultar", () => void abrir("consultar"), true);
   if (permisoRemision("eliminar")) deleteButton = addGridAction(acciones, "trash", "Eliminar", () => void eliminar(), true);
   if (permisoRemision("notificar")) notifyButton = addGridAction(acciones, "email", "Notificar", () => abrirNotificacion(grid.getSelectedRowsData()[0], detalle), true);
-  if (tienePermiso("remisiones-externas-documentos", "ver")) documentsButton = addGridAction(acciones, "attach", "Documentos", () => {
+  if (tienePermiso("remisiones-externas-documentos", "ver")) documentsButton = addGridAction(acciones, "file", "Documentos", () => {
     const selected = grid.getSelectedRowsData()[0];
     if (selected?.activo) void abrirDocumentosRemision(selected.id, resource);
   }, true);
