@@ -1,4 +1,4 @@
-import { DEVEXTREME_CONFIG, notify, tintModalBackground } from "./devextreme-config.js";
+import { DEVEXTREME_CONFIG, finalizarCargaInicial, iniciarCargaInicial, notify, tintModalBackground } from "./devextreme-config.js";
 import { apiRequest } from "./api.js";
 import { getAuth, setAuth } from "./session.js";
 
@@ -17,6 +17,14 @@ function rememberLoginTheme(themeId) {
   } catch (error) {
     console.warn("No fue posible guardar el estilo del inicio de sesión.", error);
   }
+}
+
+async function applyTheme(theme) {
+  await new Promise(resolve => {
+    DevExpress.ui.themes.ready(resolve);
+    DevExpress.ui.themes.current(theme.theme);
+  });
+  if (DevExpress.viz) DevExpress.viz.refreshTheme();
 }
 
 export async function applySessionTheme() {
@@ -92,6 +100,8 @@ export function initThemes({ publico = false, onCambiarFamilia } = {}) {
             }
             if (publico) {
               event.component.option("disabled", true);
+              iniciarCargaInicial();
+              let recargando = false;
               try {
                 if (theme.theme === DevExpress.ui.themes.current()) {
                   saveLoginTheme(theme.id);
@@ -105,16 +115,19 @@ export function initThemes({ publico = false, onCambiarFamilia } = {}) {
                     throw new Error("No se puede conservar el formulario para cambiar de estilo.");
                   }
                   onCambiarFamilia(theme);
+                  recargando = true;
                   return;
                 }
-                DevExpress.ui.themes.current(theme.theme);
-                if (DevExpress.viz) DevExpress.viz.refreshTheme();
+                await applyTheme(theme);
                 saveLoginTheme(theme.id);
                 popup.hide();
               } catch (error) {
                 notify("No fue posible guardar o aplicar el estilo: " + error.message, "error");
               } finally {
-                event.component.option("disabled", false);
+                if (!recargando) {
+                  finalizarCargaInicial();
+                  event.component.option("disabled", false);
+                }
               }
               return;
             }
@@ -129,7 +142,9 @@ export function initThemes({ publico = false, onCambiarFamilia } = {}) {
               return;
             }
             event.component.option("disabled", true);
+            iniciarCargaInicial();
             let saved = false;
+            let recargando = false;
             try {
               const response = await fetch(theme.href, { cache: "force-cache" });
               if (!response.ok) throw new Error("No fue posible cargar el estilo seleccionado.");
@@ -150,15 +165,18 @@ export function initThemes({ publico = false, onCambiarFamilia } = {}) {
               const currentFamily = DevExpress.ui.themes.current().split(".")[0];
               if (theme.theme.split(".")[0] !== currentFamily) {
                 window.location.reload();
+                recargando = true;
                 return;
               }
-              DevExpress.ui.themes.current(theme.theme);
-              if (DevExpress.viz) DevExpress.viz.refreshTheme();
+              await applyTheme(theme);
               popup.hide();
             } catch (error) {
               notify((saved ? "El estilo se guardó, pero no fue posible aplicarlo: " : "No fue posible guardar el estilo: ") + error.message, "error");
             } finally {
-              event.component.option("disabled", false);
+              if (!recargando) {
+                finalizarCargaInicial();
+                event.component.option("disabled", false);
+              }
             }
           },
         },
