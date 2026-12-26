@@ -314,7 +314,7 @@ function crearInicializadorExpedientes(prefijo, profesional) {
     if (permisoExpediente("consultar")) consultar = addGridAction(acciones, "search", "Consultar", () => {
       const item = seleccionado(); if (item) void abrirFormulario("consultar", item, null, grid, profesional);
     }, true);
-    if (tienePermiso("expedientes-documentos", "ver")) documentos = addGridAction(acciones, "attach", "Documentos", () => {
+    if (tienePermiso("expedientes-documentos", "ver")) documentos = addGridAction(acciones, "file", "Documentos", () => {
       const item = seleccionado(); if (item) void abrirDocumentosSolicitud(item.id, true);
     }, true);
     if (tienePermiso("expedientes-gestiones", "ver")) gestiones = addGridAction(acciones, "comment", "Gestiones", () => {
