@@ -51,10 +51,15 @@
       theme: link.dataset.theme,
       href: link.href,
     }));
-    const savedThemeLink = Array.from(themeLinks).find(link => link.dataset.id === savedThemeId);
-    if (savedThemeLink) {
-      themeLinks.forEach(link => link.dataset.active = String(link === savedThemeLink));
-    }
+    const savedThemeLink = Array.from(themeLinks).find(link => link.dataset.id === savedThemeId)
+      || Array.from(themeLinks).find(link => link.dataset.id === "softblue");
+    themeLinks.forEach(link => link.dataset.active = String(link === savedThemeLink));
+    const cargaThemeLink = document.createElement("link");
+    cargaThemeLink.id = "carga-tema-inicial";
+    cargaThemeLink.rel = "stylesheet";
+    cargaThemeLink.href = savedThemeLink.href;
+    cargaThemeLink.onerror = () => console.error("No fue posible cargar el estilo inicial.");
+    themeLinks[0].before(cargaThemeLink);
   </script>
   <link rel="stylesheet" href="/siap/css/base.css">
   <link rel="stylesheet" href="/siap/css/login.css">
@@ -124,6 +129,11 @@
   </script>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js" onerror="informarErrorCarga()"></script>
   <script src="/siap/js/devextreme/23.2.5/js/dx.all.js" onerror="informarErrorCarga()"></script>
+  <script>
+    if (window.DevExpress?.ui?.themes) {
+      DevExpress.ui.themes.initialized(() => document.getElementById("carga-tema-inicial")?.remove());
+    }
+  </script>
   <script src="/siap/js/devextreme/23.2.5/js/ace.js"></script>
   <script src="/siap/js/devextreme/23.2.5/js/dx-exceljs-fork.min.js"></script>
   <script src="/siap/js/devextreme/23.2.5/js/FileSaver.min.js"></script>
